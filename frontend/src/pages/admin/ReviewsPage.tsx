@@ -1,23 +1,28 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star, MessageSquare, ThumbsUp, Filter, Award, Loader2 } from 'lucide-react';
+import { Star, MessageSquare, Filter, Award, Loader2, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { useReviews, useDashboardMetrics } from '@/hooks/useData';
+import { useReviews, useDashboardMetrics, useRespondToReview } from '@/hooks/useData';
 import { useRestaurantAuth } from '@/contexts/RestaurantAuthContext';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 const ReviewsPage = () => {
     const { restaurant } = useRestaurantAuth();
     const restaurantId = restaurant?.id;
     const [filter, setFilter] = useState('all');
+    const [replyingTo, setReplyingTo] = useState<string | null>(null);
+    const [replyText, setReplyText] = useState('');
 
     const { data: reviews = [], isLoading: isReviewsLoading } = useReviews(restaurantId);
     const { data: metrics, isLoading: isMetricsLoading } = useDashboardMetrics(restaurantId);
+    const respondMutation = useRespondToReview();
 
     const renderStars = (rating: number) => (
         <div className="flex gap-0.5">
@@ -45,6 +50,36 @@ const ReviewsPage = () => {
         const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
         return { stars: star, count, percentage };
     });
+
+    const handleReply = async (reviewId: string) => {
+        if (!replyText.trim()) {
+            toast.error('Escribe una respuesta antes de enviar');
+            return;
+        }
+
+        try {
+            await respondMutation.mutateAsync({
+                reviewId,
+                response: replyText.trim(),
+            });
+            toast.success('Respuesta publicada exitosamente');
+            setReplyingTo(null);
+            setReplyText('');
+        } catch (error) {
+            console.error('Error responding to review:', error);
+            toast.error('Error al publicar la respuesta');
+        }
+    };
+
+    const openReply = (reviewId: string) => {
+        setReplyingTo(reviewId);
+        setReplyText('');
+    };
+
+    const cancelReply = () => {
+        setReplyingTo(null);
+        setReplyText('');
+    };
 
     if (isReviewsLoading || isMetricsLoading) {
         return (
@@ -148,22 +183,82 @@ const ReviewsPage = () => {
                                     </div>
                                     <p className="text-muted-foreground text-sm mb-4 leading-relaxed">"{review.comment}"</p>
 
+                                    {/* Existing response display */}
                                     {review.response && (
                                         <div className="mt-4 p-4 rounded-lg bg-primary/5 border border-primary/10">
                                             <p className="text-xs font-bold text-primary uppercase tracking-wider mb-2">Tu respuesta:</p>
                                             <p className="text-sm italic">"{review.response}"</p>
+                                            {review.respondedAt && (
+                                                <p className="text-xs text-muted-foreground mt-2">
+                                                    Respondida el {format(new Date(review.respondedAt), 'PPP', { locale: es })}
+                                                </p>
+                                            )}
                                         </div>
                                     )}
 
-                                    <div className="flex gap-2 mt-4">
-                                        {!review.response && (
-                                            <Button size="sm" variant="outline" className="h-8 gap-2">
+                                    {/* Reply form */}
+                                    {replyingTo === review.id && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: 'auto' }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            className="mt-4 space-y-3"
+                                        >
+                                            <div className="border rounded-lg p-3 bg-muted/20 focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                                <Textarea
+                                                    placeholder="Escribe tu respuesta al cliente..."
+                                                    value={replyText}
+                                                    onChange={(e) => setReplyText(e.target.value)}
+                                                    className="min-h-[80px] border-0 bg-transparent p-0 focus-visible:ring-0 resize-none"
+                                                    autoFocus
+                                                />
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <p className="text-xs text-muted-foreground">
+                                                    Tu respuesta será visible para todos los clientes.
+                                                </p>
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={cancelReply}
+                                                        className="h-8 gap-1"
+                                                    >
+                                                        <X className="w-3 h-3" />
+                                                        Cancelar
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        onClick={() => handleReply(review.id)}
+                                                        disabled={respondMutation.isPending || !replyText.trim()}
+                                                        className="h-8 gap-1"
+                                                    >
+                                                        {respondMutation.isPending ? (
+                                                            <Loader2 className="w-3 h-3 animate-spin" />
+                                                        ) : (
+                                                            <Send className="w-3 h-3" />
+                                                        )}
+                                                        Publicar respuesta
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </motion.div>
+                                    )}
+
+                                    {/* Reply button (only if not already responding and no response yet) */}
+                                    {!review.response && replyingTo !== review.id && (
+                                        <div className="flex gap-2 mt-4">
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-8 gap-2"
+                                                onClick={() => openReply(review.id)}
+                                            >
                                                 <MessageSquare className="w-4 h-4" />
                                                 Responder
                                             </Button>
-                                        )}
-                                        {/* Simplified helpful toggle or counter if implemented in API */}
-                                    </div>
+                                        </div>
+                                    )}
                                 </motion.div>
                             ))
                         )}

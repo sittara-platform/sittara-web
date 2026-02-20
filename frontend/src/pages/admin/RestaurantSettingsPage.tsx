@@ -12,6 +12,25 @@ import { Textarea } from '@/components/ui/textarea';
 import ImageUpload from '@/components/ImageUpload';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { useRestaurantAuth } from '@/contexts/RestaurantAuthContext';
+
+// Helper: build opening_hours JSONB from simple open/close times
+const buildOpeningHours = (openTime: string, closeTime: string) => {
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    const hours: Record<string, { open: string; close: string; closed: boolean }> = {};
+    days.forEach(day => {
+        hours[day] = { open: openTime, close: closeTime, closed: false };
+    });
+    return hours;
+};
+
+// Helper: extract simple open/close from opening_hours JSONB
+const extractTimesFromOpeningHours = (openingHours: any) => {
+    if (!openingHours) return null;
+    // Use monday as the baseline (all days share same hours in simple mode)
+    const baseline = openingHours.monday || openingHours.tuesday || Object.values(openingHours)[0];
+    if (!baseline || baseline.closed) return null;
+    return { openTime: baseline.open, closeTime: baseline.close };
+};
 import { settingsService } from '@/services/api';
 import { toast } from 'sonner';
 
@@ -24,7 +43,7 @@ const priceRanges = [
 ];
 
 const RestaurantSettingsPage = () => {
-    const { restaurant, user } = useRestaurantAuth();
+    const { restaurant, user, updateRestaurant } = useRestaurantAuth();
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -55,12 +74,18 @@ const RestaurantSettingsPage = () => {
             try {
                 const data = await settingsService.getConfiguration();
                 if (data) {
+                    // Extract opening hours from JSONB if available
+                    const extracted = extractTimesFromOpeningHours(data.opening_hours);
+
                     setFormState(prev => ({
                         ...prev,
                         name: data.name || prev.name,
                         description: data.description || prev.description,
                         phone: data.phone || '',
                         address: data.address || '',
+                        // Opening hours from JSONB take priority over context
+                        openTime: extracted?.openTime || prev.openTime,
+                        closeTime: extracted?.closeTime || prev.closeTime,
                         // Settings fields from JSONB
                         maxPartySize: data.maxGuestsPerReservation?.toString() || data.maxPartySize?.toString() || prev.maxPartySize,
                         requireDeposit: data.depositRequired ?? prev.requireDeposit,
@@ -78,9 +103,9 @@ const RestaurantSettingsPage = () => {
         loadSettings();
     }, []);
 
-    // Also sync basic info from restaurant context
+    // Sync non-editable fields from restaurant context (NOT openTime/closeTime — those come from API)
     useEffect(() => {
-        if (restaurant) {
+        if (restaurant && !isLoading) {
             setFormState(prev => ({
                 ...prev,
                 name: prev.name || restaurant.name || '',
@@ -88,11 +113,11 @@ const RestaurantSettingsPage = () => {
                 cuisine: restaurant.cuisine || prev.cuisine,
                 priceRange: restaurant.priceRange || prev.priceRange,
                 image: restaurant.image || prev.image,
-                openTime: restaurant.openTime || prev.openTime,
-                closeTime: restaurant.closeTime || prev.closeTime,
+                // NOTE: openTime/closeTime are NOT synced here to avoid overwriting
+                // user edits with stale cached context data.
             }));
         }
-    }, [restaurant]);
+    }, [restaurant, isLoading]);
 
     const toggleDepositHour = (hour: string) => {
         setFormState(prev => ({
@@ -111,10 +136,15 @@ const RestaurantSettingsPage = () => {
 
         setIsSaving(true);
         try {
+            // Build the opening_hours JSONB structure from simple open/close times
+            const opening_hours = buildOpeningHours(formState.openTime, formState.closeTime);
+
             // Use settingsService which calls PATCH /api/admin/settings (the correct endpoint)
-            await settingsService.saveConfiguration({
+            const savedData = await settingsService.saveConfiguration({
                 name: formState.name,
                 description: formState.description,
+                // Opening hours — saved as JSONB column
+                opening_hours,
                 // Settings fields (backend maps these into JSONB `settings` column)
                 depositRequired: formState.requireDeposit,
                 depositAmount: parseInt(formState.depositAmount) || 200,
@@ -122,6 +152,16 @@ const RestaurantSettingsPage = () => {
                 maxGuestsPerReservation: parseInt(formState.maxPartySize),
                 reservationDuration: parseInt(formState.reservationBuffer) || 15,
             });
+
+            // Update the restaurant context and localStorage so cached data
+            // does NOT revert the changes on next page load
+            updateRestaurant({
+                name: formState.name,
+                description: formState.description,
+                openTime: formState.openTime,
+                closeTime: formState.closeTime,
+            });
+
             toast.success('Configuración guardada correctamente');
         } catch (err) {
             console.error('Error saving settings:', err);

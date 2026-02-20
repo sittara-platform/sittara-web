@@ -4,6 +4,46 @@ import { authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
+// ===========================================
+// NOTIFICATIONS
+// ===========================================
+
+/**
+ * POST /api/user/push-token
+ * Registra el token de notificaciones push del dispositivo
+ */
+router.post('/push-token', authMiddleware, async (req: Request, res: Response) => {
+    try {
+        const { pushToken } = req.body;
+        const userId = req.user!.id;
+
+        if (!pushToken) {
+            return res.status(400).json({ success: false, error: 'Push token requerido' });
+        }
+
+        console.log(`[USER] Registering push token for user ${userId}: ${pushToken.substring(0, 20)}...`);
+
+        const { error } = await supabaseAdmin
+            .from('users')
+            .update({
+                push_token: pushToken,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', userId);
+
+        if (error) {
+            console.error('Error saving push token:', error);
+            throw error;
+        }
+
+        res.json({ success: true, message: 'Token registrado correctamente' });
+
+    } catch (error) {
+        console.error('Push token registration error:', error);
+        res.status(500).json({ success: false, error: 'Error al registrar token' });
+    }
+});
+
 /**
  * GET /api/user/growth-perks
  * Obtiene estadísticas de lealtad y beneficios del usuario

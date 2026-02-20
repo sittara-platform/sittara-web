@@ -699,4 +699,64 @@ router.post('/verification/verify', async (req: Request, res: Response) => {
     }
 });
 
+// ===========================================
+// ACCOUNT DELETION (App Store Requirement)
+// ===========================================
+router.delete('/me', async (req: Request, res: Response) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return res.status(401).json({ success: false, error: 'No autorizado' });
+        }
+
+        const token = authHeader.split(' ')[1];
+        const decoded = jwt.verify(token, env.jwtSecret) as any;
+        const userId = decoded.userId || decoded.id;
+
+        if (!userId) {
+            return res.status(400).json({ success: false, error: 'Token inválido' });
+        }
+
+        console.log(`[AUTH] Deleting account for user: ${userId}`);
+
+        // Try Hard Delete first
+        const { error: deleteError } = await supabaseAdmin
+            .from('users')
+            .delete()
+            .eq('id', userId);
+
+        if (deleteError) {
+            console.warn('[AUTH] Hard delete failed, attempting anonymization...', deleteError);
+
+            // If hard delete fails (likely due to FK constraints on reservations), 
+            // perform logic anonymization (Soft Delete compliant with GDPR/App Store)
+            const anonymizedSuffix = crypto.randomBytes(4).toString('hex');
+            const { error: updateError } = await supabaseAdmin
+                .from('users')
+                .update({
+                    name: 'Usuario Eliminado',
+                    email: `deleted_${userId}_${anonymizedSuffix}@sittara.app`, // Keep unique constraint
+                    phone: '',
+                    avatar_url: null,
+                    password_hash: '', // Remove access
+                    role: 'deleted',
+                    is_active: false,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', userId);
+
+            if (updateError) {
+                console.error('[AUTH] Anonymization failed:', updateError);
+                return res.status(500).json({ success: false, error: 'No se pudo eliminar la cuenta' });
+            }
+        }
+
+        res.json({ success: true, message: 'Cuenta eliminada permanentemente' });
+
+    } catch (error) {
+        console.error('Delete account error:', error);
+        res.status(500).json({ success: false, error: 'Error interno del servidor' });
+    }
+});
+
 export default router;

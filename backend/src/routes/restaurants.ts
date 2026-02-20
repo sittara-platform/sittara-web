@@ -308,19 +308,74 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
             return;
         }
 
-        // Standard time slots (in a real app, these would come from restaurant settings)
-        const allTimeSlots = [
-            '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00',
-            '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00'
-        ];
+        // 1. Fetch restaurant settings and opening_hours
+        const { data: restaurant, error: restError } = await supabaseAdmin
+            .from('restaurants')
+            .select('settings, opening_hours, open_time, close_time')
+            .eq('id', id)
+            .single();
 
-        // Filter based on restaurant opening hours (this is a simplified version)
-        // In a real app, you'd check opening_hours and holidays here
+        if (restError || !restaurant) {
+            res.status(404).json({ success: false, error: 'Restaurant not found' });
+            return;
+        }
 
-        // For each time slot, check if ANY table is available
+        const settings = restaurant.settings || {};
+        const openingHours = restaurant.opening_hours || {};
+
+        // 2. Determine opening times for the requested date
+        const requestedDate = new Date(date as string + 'T12:00:00');
+        const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const dayName = dayNames[requestedDate.getDay()];
+
+        let openTime = '12:00';
+        let closeTime = '23:00';
+
+        if (openingHours[dayName]) {
+            if (openingHours[dayName].closed) {
+                res.json({ success: true, data: [] });
+                return;
+            }
+            openTime = openingHours[dayName].open || openTime;
+            closeTime = openingHours[dayName].close || closeTime;
+        } else if (restaurant.open_time || restaurant.close_time) {
+            openTime = (restaurant.open_time || '12:00').substring(0, 5);
+            closeTime = (restaurant.close_time || '23:00').substring(0, 5);
+        }
+
+        // 3. Generate time slots between open and close (in 30-min increments)
+        const allTimeSlots: string[] = [];
+        const [openH, openM] = openTime.split(':').map(Number);
+        const [closeH, closeM] = closeTime.split(':').map(Number);
+        let currentH = openH;
+        let currentM = openM;
+        const closeMinutes = closeH * 60 + closeM;
+
+        // Handle overnight (e.g. open 19:00, close 02:00)
+        const endMinutes = closeMinutes <= (openH * 60 + openM) ? closeMinutes + 24 * 60 : closeMinutes;
+
+        while (currentH * 60 + currentM < endMinutes - 30) { // stop 30min before close
+            const slot = `${String(currentH % 24).padStart(2, '0')}:${String(currentM).padStart(2, '0')}`;
+            allTimeSlots.push(slot);
+            currentM += 30;
+            if (currentM >= 60) {
+                currentH += 1;
+                currentM -= 60;
+            }
+        }
+
+        // 4. Check deposits config
+        const depositRequired = settings.depositRequired === true;
+        const depositHours: string[] = settings.depositHours || [];
+        const depositDays: string[] = settings.depositDays || [];
+        const depositAmount = settings.depositAmount || 0;
+
+        // Deposits only apply if: global flag is on AND (no specific days OR today is a deposit day)
+        const isDayForDeposit = depositDays.length === 0 || depositDays.includes(dayName);
+
+        // 5. For each time slot, check if ANY table is available
         const guestCount = parseInt(guests as string);
 
-        // Get all tables for this restaurant that can fit the guests
         const { data: tables } = await supabaseAdmin
             .from('tables')
             .select('id')
@@ -343,16 +398,27 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
             .eq('date', date as string)
             .not('status', 'in', '("cancelled", "no_show")');
 
-        const availableSlots = allTimeSlots.filter(slot => {
+        // 6. Build the final slots with availability + deposit info
+        const slotsWithInfo = allTimeSlots.map(slot => {
             const reservationsAtSlot = reservations?.filter((r: any) => r.time === slot) || [];
             const reservedTableIds = reservationsAtSlot.map((r: any) => r.table_id);
-            // If there's at least one table not in reservedTableIds
-            return tableIds.some(id => !reservedTableIds.includes(id));
+            const isAvailable = tableIds.some(tid => !reservedTableIds.includes(tid));
+
+            // Deposit logic: requires deposit if global flag is on, today is deposit day, and slot is in deposit hours
+            const slotRequiresDeposit = depositRequired && isDayForDeposit && depositHours.includes(slot);
+
+            return {
+                time: slot,
+                available: isAvailable,
+                requiresDeposit: slotRequiresDeposit,
+                depositAmount: slotRequiresDeposit ? depositAmount : 0,
+                isPeak: depositHours.includes(slot), // peak hour indicator
+            };
         });
 
         res.json({
             success: true,
-            data: availableSlots,
+            data: slotsWithInfo,
         });
     } catch (error) {
         console.error('Get timeslots error:', error);

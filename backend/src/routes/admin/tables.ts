@@ -96,12 +96,14 @@ router.patch('/:id', async (req: Request, res: Response) => {
             try {
                 console.log(`[DEBUG] Attempting to free table ID: ${id}`);
 
-                // Find active reservation for this table
+                // Find active reservation for this table (today only)
+                const today = new Date().toISOString().split('T')[0];
                 const { data: activeRes, error: findError } = await supabaseAdmin
                     .from('reservations')
                     .select('id, user_id, restaurants(name)')
                     .eq('table_id', id)
-                    .in('status', ['confirmed', 'arrived', 'seated'])
+                    .eq('date', today)
+                    .in('status', ['pending', 'confirmed', 'arrived', 'seated'])
                     .maybeSingle();
 
                 if (findError) {
