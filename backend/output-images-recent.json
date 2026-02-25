@@ -1,0 +1,66 @@
+{
+  "menu": [
+    {
+      "id": "2c9e2ec6-8ae7-41b9-bb28-239d2b59778c",
+      "name": "jjwf",
+      "image_url": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/menu/85730b7f-8b36-42e8-ae48-d4dc97326b8a/545d4d7c-2732-4aac-a371-5a03561a64d0.png",
+      "created_at": "2026-02-12T02:56:27.178973+00:00"
+    },
+    {
+      "id": "d15b7b67-37fa-4558-9fd3-f973d948ed49",
+      "name": "bdbbd",
+      "image_url": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/menu/85730b7f-8b36-42e8-ae48-d4dc97326b8a/d35e0113-280a-4a57-9787-45919f83ef80.png",
+      "created_at": "2026-02-10T19:11:42.705833+00:00"
+    },
+    {
+      "id": "ce36f684-5efa-459b-a6a6-206142f11d42",
+      "name": "porno",
+      "image_url": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/menu/85730b7f-8b36-42e8-ae48-d4dc97326b8a/56005368-bda1-4144-994a-b361b7167c8e.png",
+      "created_at": "2026-01-27T19:52:46.784668+00:00"
+    },
+    {
+      "id": "f4b94ff0-ea04-465e-bad4-48baea728cbd",
+      "name": "sopa",
+      "image_url": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/menu/85730b7f-8b36-42e8-ae48-d4dc97326b8a/a60631c9-ed6d-44e3-a9ba-04a46d2cf932.png",
+      "created_at": "2026-01-26T23:45:01.25657+00:00"
+    },
+    {
+      "id": "36fa5117-54ba-4147-9c2f-4bdce2ed9753",
+      "name": "Frappe Cajeta",
+      "image_url": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/menu/340a0547-a245-4927-8ca4-70e7fb6f8a36/0d63781d-e805-46ee-9925-b9693a2f9cd1.jpeg",
+      "created_at": "2026-01-23T19:23:24.644314+00:00"
+    }
+  ],
+  "rests": [
+    {
+      "id": "85730b7f-8b36-42e8-ae48-d4dc97326b8a",
+      "name": "los pampanos",
+      "image": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/restaurants/85730b7f-8b36-42e8-ae48-d4dc97326b8a/main-0f197994-276e-4f7b-aacf-4f61b6558f39.png",
+      "created_at": "2026-01-26T23:31:05.313346+00:00"
+    },
+    {
+      "id": "778cd32a-4b5a-4474-8b40-260962f6f17e",
+      "name": "continental2",
+      "image": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/restaurants/778cd32a-4b5a-4474-8b40-260962f6f17e/main-df9a0d39-ccbc-4902-a968-3cb06fc01e29.jpg",
+      "created_at": "2026-01-21T03:22:11.489455+00:00"
+    },
+    {
+      "id": "cbb3294f-1b92-41d3-92a3-0054c3fa6a87",
+      "name": "los pampanos ",
+      "image": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/restaurants/24913b21-e0fb-493a-b271-d0df1e6c2e78/main-d7047016-3795-4116-953e-95a1203ecd8f.png",
+      "created_at": "2026-01-19T16:11:56.736221+00:00"
+    },
+    {
+      "id": "24913b21-e0fb-493a-b271-d0df1e6c2e78",
+      "name": "El Continental",
+      "image": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/restaurants/24913b21-e0fb-493a-b271-d0df1e6c2e78/main-d7047016-3795-4116-953e-95a1203ecd8f.png",
+      "created_at": "2026-01-16T19:15:08.264807+00:00"
+    },
+    {
+      "id": "5a20e82a-4588-4e4e-933f-5c455f01c7c5",
+      "name": "Pollo Feliz",
+      "image": "https://dxekhdiomzpfcwitzhbj.supabase.co/storage/v1/object/public/images/restaurants/5a20e82a-4588-4e4e-933f-5c455f01c7c5/main-4905fde9-c379-40d7-8f13-efcb5611940a.png",
+      "created_at": "2026-01-16T17:59:35.013958+00:00"
+    }
+  ]
+}

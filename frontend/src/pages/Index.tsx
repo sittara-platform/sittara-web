@@ -8,6 +8,7 @@ import Footer from '@/components/Footer';
 import HeroSection from '@/components/HeroSection';
 import FeaturedSection from '@/components/FeaturedSection';
 import RestaurantCard from '@/components/RestaurantCard';
+import ParticleBackground from '@/components/ParticleBackground';
 import { useFeaturedRestaurants, useOffers, useRestaurants } from '@/hooks/useData';
 
 const Index = () => {
@@ -29,14 +30,17 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative overflow-hidden">
+      {/* Global Interactive Particles */}
+      <ParticleBackground />
+
       <Header />
 
       {/* Hero Section - New Premium Version */}
       <HeroSection onSearch={handleSearch} />
 
       {/* Features Section */}
-      <section className="py-20 bg-card">
+      <section className="py-20 bg-background/50 backdrop-blur-sm">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -58,19 +62,19 @@ const Index = () => {
                 icon: Utensils,
                 title: 'Restaurantes Exclusivos',
                 description: 'Los mejores restaurantes de Mérida, cuidadosamente seleccionados para ofrecerte experiencias gastronómicas únicas.',
-                gradient: 'from-amber-500 to-orange-500',
+                gradient: 'from-orange-500 to-amber-500',
               },
               {
                 icon: MapPin,
                 title: 'Selección Visual de Mesas',
                 description: 'Elige tu mesa favorita en el mapa interactivo del restaurante. Ve exactamente dónde estarás sentado.',
-                gradient: 'from-blue-500 to-cyan-500',
+                gradient: 'from-rose-500 to-orange-500',
               },
               {
                 icon: Calendar,
                 title: 'Reserva Instantánea',
                 description: 'Confirma tu reserva en segundos. Recibe tu código QR y disfruta sin preocupaciones.',
-                gradient: 'from-green-500 to-emerald-500',
+                gradient: 'from-amber-600 to-orange-600',
               },
             ].map((feature, index) => (
               <motion.div
@@ -115,7 +119,7 @@ const Index = () => {
       )}
 
       {/* Offers Section */}
-      <section className="py-20 bg-gradient-to-br from-accent to-accent/80">
+      <section className="py-20 bg-gradient-to-br from-accent/90 to-background/50 backdrop-blur-sm">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -190,7 +194,7 @@ const Index = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20">
+      <section className="py-20 bg-background/50 backdrop-blur-sm">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}

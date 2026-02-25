@@ -226,60 +226,28 @@ const RestaurantLoginPage = () => {
 
                         {/* Register Tab */}
                         <TabsContent value="register">
-                            <div className="text-center mb-6">
-                                <h2 className="text-2xl font-display font-bold">Registra tu restaurante</h2>
-                                <p className="text-muted-foreground">Comienza a recibir reservas en minutos</p>
+                            <div className="text-center py-8 space-y-6">
+                                <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto">
+                                    <ChefHat className="w-8 h-8 text-primary" />
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-display font-bold mb-2">Registra tu restaurante</h2>
+                                    <p className="text-muted-foreground mb-6">
+                                        Comienza a recibir reservas en minutos. Te redirigiremos al formulario completo de registro.
+                                    </p>
+                                </div>
+
+                                <Link to="/registro-restaurante">
+                                    <Button className="w-full gap-2" size="lg">
+                                        Ir al formulario de registro
+                                        <ArrowRight className="w-5 h-5" />
+                                    </Button>
+                                </Link>
+
+                                <p className="text-xs text-muted-foreground">
+                                    Al registrarte aceptas los <Link to="/terminos" className="text-primary hover:underline">términos de servicio</Link> y la <Link to="/privacidad" className="text-primary hover:underline">política de privacidad</Link>.
+                                </p>
                             </div>
-
-                            <form className="space-y-6">
-                                <div className="space-y-2">
-                                    <Label htmlFor="restaurant-name">Nombre del restaurante</Label>
-                                    <Input id="restaurant-name" placeholder="Mi Restaurante" />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="manager-name">Nombre del gerente</Label>
-                                    <Input id="manager-name" placeholder="Juan Pérez" />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="register-email">Correo electrónico</Label>
-                                    <div className="relative">
-                                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                                        <Input
-                                            id="register-email"
-                                            type="email"
-                                            placeholder="tu@restaurante.com"
-                                            className="pl-10"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="register-password">Contraseña</Label>
-                                    <div className="relative">
-                                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                                        <Input
-                                            id="register-password"
-                                            type="password"
-                                            placeholder="••••••••"
-                                            className="pl-10"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="flex items-start gap-2">
-                                    <Checkbox id="terms" className="mt-1" />
-                                    <Label htmlFor="terms" className="text-sm font-normal cursor-pointer">
-                                        Acepto los <Link to="/terminos" className="text-primary hover:underline">términos de servicio</Link> y la <Link to="/privacidad" className="text-primary hover:underline">política de privacidad</Link>
-                                    </Label>
-                                </div>
-
-                                <Button type="submit" className="w-full gap-2" size="lg">
-                                    Crear cuenta
-                                    <ArrowRight className="w-5 h-5" />
-                                </Button>
-                            </form>
                         </TabsContent>
                     </Tabs>
 

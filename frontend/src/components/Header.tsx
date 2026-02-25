@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Menu, X, User, Calendar, Search, LogOut, Settings, Heart } from 'lucide-react';
+import { Menu, X, User, Calendar, Search, LogOut, Settings, Heart, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,6 +19,27 @@ const Header = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const isHome = location.pathname === '/';
 
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        return savedTheme === 'dark';
+      }
+      return document.documentElement.classList.contains('dark');
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDarkMode]);
+
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -28,17 +49,16 @@ const Header = () => {
     <motion.header
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isHome ? 'bg-transparent' : 'bg-card/95 backdrop-blur-md shadow-soft'
-        }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b-2 border-primary ${isHome ? 'bg-black/80 backdrop-blur-md' : 'bg-card/95 backdrop-blur-md shadow-soft'}`}
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(255,100,0,0.4)]">
               <span className="text-primary-foreground font-display text-xl">M</span>
             </div>
-            <span className={`font-display text-xl font-semibold ${isHome ? 'text-card' : 'text-foreground'}`}>
+            <span className={`font-display text-xl font-semibold ${isHome ? 'text-white' : 'text-foreground'}`}>
               Sittara
             </span>
           </Link>
@@ -47,21 +67,21 @@ const Header = () => {
           <nav className="hidden md:flex items-center gap-8">
             <Link
               to="/restaurantes"
-              className={`font-medium transition-colors hover:text-primary ${isHome ? 'text-card/90 hover:text-card' : 'text-foreground'
+              className={`font-medium transition-colors hover:text-primary ${isHome ? 'text-white/90 hover:text-white' : 'text-foreground'
                 }`}
             >
               Restaurantes
             </Link>
             <Link
               to="/ofertas"
-              className={`font-medium transition-colors hover:text-primary ${isHome ? 'text-card/90 hover:text-card' : 'text-foreground'
+              className={`font-medium transition-colors hover:text-primary ${isHome ? 'text-white/90 hover:text-white' : 'text-foreground'
                 }`}
             >
               Ofertas
             </Link>
             <Link
               to="/mis-reservas"
-              className={`font-medium transition-colors hover:text-primary ${isHome ? 'text-card/90 hover:text-card' : 'text-foreground'
+              className={`font-medium transition-colors hover:text-primary ${isHome ? 'text-white/90 hover:text-white' : 'text-foreground'
                 }`}
             >
               Mis Reservas
@@ -70,15 +90,24 @@ const Header = () => {
 
           {/* Actions */}
           <div className="hidden md:flex items-center gap-4">
-            <Button variant={isHome ? 'outline' : 'ghost'} size="icon" className={isHome ? 'border-card/30 text-card hover:bg-card/10' : ''}>
+            <Button
+              variant={isHome ? 'outline' : 'ghost'}
+              size="icon"
+              className={isHome ? 'border-primary/50 text-white hover:bg-primary/20 hover:text-white' : ''}
+              onClick={() => setIsDarkMode(!isDarkMode)}
+            >
+              {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+
+            <Button variant={isHome ? 'outline' : 'ghost'} size="icon" className={isHome ? 'border-primary/50 text-white hover:bg-primary/20 hover:text-white' : ''}>
               <Search className="h-5 w-5" />
             </Button>
 
             {isAuthenticated && user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant={isHome ? 'secondary' : 'default'} className="gap-2">
-                    <div className="w-6 h-6 rounded-full bg-primary-foreground/20 flex items-center justify-center">
+                  <Button variant={isHome ? 'default' : 'default'} className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
+                    <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
                       <User className="h-4 w-4" />
                     </div>
                     <span className="max-w-24 truncate">
@@ -117,7 +146,8 @@ const Header = () => {
               </DropdownMenu>
             ) : (
               <Button
-                variant={isHome ? 'secondary' : 'default'}
+                variant="default"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={() => navigate('/login')}
               >
                 <User className="h-4 w-4 mr-2" />
@@ -127,16 +157,26 @@ const Header = () => {
           </div>
 
           {/* Mobile Menu Button */}
-          <button
-            className="md:hidden p-2"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-          >
-            {isMenuOpen ? (
-              <X className={`h-6 w-6 ${isHome ? 'text-card' : 'text-foreground'}`} />
-            ) : (
-              <Menu className={`h-6 w-6 ${isHome ? 'text-card' : 'text-foreground'}`} />
-            )}
-          </button>
+          <div className="md:hidden flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              className={isHome ? 'text-white' : 'text-foreground'}
+            >
+              {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+            <button
+              className="p-2"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            >
+              {isMenuOpen ? (
+                <X className={`h-6 w-6 ${isHome ? 'text-white' : 'text-foreground'}`} />
+              ) : (
+                <Menu className={`h-6 w-6 ${isHome ? 'text-white' : 'text-foreground'}`} />
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Menu */}

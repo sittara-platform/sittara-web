@@ -5,12 +5,14 @@ import Footer from '@/components/Footer';
 import SearchFilters from '@/components/SearchFilters';
 import RestaurantCard from '@/components/RestaurantCard';
 import { useRestaurants } from '@/hooks/useData';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 const RestaurantsPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedZone, setSelectedZone] = useState('Todos');
   const [selectedCuisine, setSelectedCuisine] = useState('Todos');
   const [showAvailableOnly, setShowAvailableOnly] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
 
   // Fetch restaurants from API with filters
   const { data: restaurants = [], isLoading } = useRestaurants({
@@ -19,6 +21,33 @@ const RestaurantsPage = () => {
     cuisine: selectedCuisine !== 'Todos' ? selectedCuisine : undefined,
     isOpen: showAvailableOnly ? true : undefined,
   });
+
+  // Group restaurants by cuisine type
+  const groupedByCuisine = useMemo(() => {
+    const groups: Record<string, typeof restaurants> = {};
+    restaurants.forEach((r) => {
+      const cuisine = r.cuisine || 'Otros';
+      if (!groups[cuisine]) groups[cuisine] = [];
+      groups[cuisine].push(r);
+    });
+    // Sort categories alphabetically
+    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+  }, [restaurants]);
+
+  const toggleCategory = (category: string) => {
+    setCollapsedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(category)) {
+        next.delete(category);
+      } else {
+        next.add(category);
+      }
+      return next;
+    });
+  };
+
+  // Only group when no specific cuisine is selected and there's no active search
+  const showGrouped = selectedCuisine === 'Todos';
 
   return (
     <div className="min-h-screen bg-background">
@@ -66,7 +95,7 @@ const RestaurantsPage = () => {
             </p>
           </div>
 
-          {/* Restaurant Grid */}
+          {/* Restaurant listing */}
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -81,11 +110,83 @@ const RestaurantsPage = () => {
               ))}
             </div>
           ) : restaurants.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {restaurants.map((restaurant, index) => (
-                <RestaurantCard key={restaurant.id} restaurant={restaurant} index={index} />
-              ))}
-            </div>
+            showGrouped ? (
+              // Grouped by cuisine
+              <div className="space-y-12">
+                {groupedByCuisine.map(([cuisine, group], categoryIndex) => {
+                  const isCollapsed = collapsedCategories.has(cuisine);
+                  return (
+                    <motion.section
+                      key={cuisine}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: categoryIndex * 0.08 }}
+                    >
+                      {/* Category header */}
+                      <button
+                        onClick={() => toggleCategory(cuisine)}
+                        className="w-full flex items-center justify-between mb-6 group"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="h-px flex-1 w-8 bg-border" />
+                          <div className="flex items-center gap-3">
+                            <span className="text-2xl">
+                              {cuisine === 'Yucateca' ? '🌮' :
+                                cuisine === 'Mexicana' ? '🌮' :
+                                  cuisine === 'Mariscos' ? '🦞' :
+                                    cuisine === 'Italiana' ? '🍝' :
+                                      cuisine === 'Japonesa' ? '🍱' :
+                                        cuisine === 'Fusión' ? '🌟' :
+                                          cuisine === 'Continental' ? '🍽️' :
+                                            cuisine === 'Francesa' ? '🥐' :
+                                              cuisine === 'China' ? '🥡' :
+                                                cuisine === 'Americana' ? '🍔' : '🍴'}
+                            </span>
+                            <h2 className="font-display text-2xl font-bold group-hover:text-primary transition-colors">
+                              {cuisine}
+                            </h2>
+                            <span className="text-sm text-muted-foreground font-normal">
+                              ({group.length} {group.length === 1 ? 'restaurante' : 'restaurantes'})
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground hidden md:block">
+                            {isCollapsed ? 'Mostrar' : 'Colapsar'}
+                          </span>
+                          {isCollapsed ? (
+                            <ChevronDown className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                          ) : (
+                            <ChevronUp className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                          )}
+                        </div>
+                      </button>
+
+                      {/* Restaurant cards */}
+                      {!isCollapsed && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                        >
+                          {group.map((restaurant, index) => (
+                            <RestaurantCard key={restaurant.id} restaurant={restaurant} index={index} />
+                          ))}
+                        </motion.div>
+                      )}
+                    </motion.section>
+                  );
+                })}
+              </div>
+            ) : (
+              // Flat list when a specific cuisine is selected
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {restaurants.map((restaurant, index) => (
+                  <RestaurantCard key={restaurant.id} restaurant={restaurant} index={index} />
+                ))}
+              </div>
+            )
           ) : (
             <motion.div
               initial={{ opacity: 0 }}

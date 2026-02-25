@@ -443,6 +443,19 @@ const ClientLoginPage = () => {
                         </Tabs>
                     </motion.div>
                 </div>
+
+                {/* Restaurant link */}
+                <div className="p-6 pt-0 text-center">
+                    <div className="border-t border-border pt-5">
+                        <p className="text-sm text-muted-foreground mb-3">¿Tienes un restaurante?</p>
+                        <Link to="/admin/login">
+                            <Button variant="outline" className="gap-2 border-primary/30 text-primary hover:bg-primary/5">
+                                <Utensils className="w-4 h-4" />
+                                Soy dueño de un restaurante →
+                            </Button>
+                        </Link>
+                    </div>
+                </div>
             </div >
 
             {/* Email Verification Modal Removed */}

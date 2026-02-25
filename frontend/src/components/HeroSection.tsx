@@ -61,14 +61,15 @@ const HeroSection = ({ onSearch }: HeroSectionProps) => {
             </AnimatePresence>
 
             {/* Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/70" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/70 pointer-events-none" />
 
             {/* Content */}
-            <div className="relative z-10 container mx-auto px-4 text-center text-white">
+            <div className="relative z-10 container mx-auto px-4 text-center text-white pointer-events-none">
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8, delay: 0.2 }}
+                    className="pointer-events-auto"
                 >
                     {/* Badge */}
                     <motion.div
@@ -152,7 +153,7 @@ const HeroSection = ({ onSearch }: HeroSectionProps) => {
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8, delay: 0.6 }}
-                    className="flex justify-center gap-8 md:gap-16 mt-16"
+                    className="flex justify-center gap-8 md:gap-16 mt-16 mt-16 pointer-events-auto"
                 >
                     {stats.map((stat, index) => (
                         <div key={index} className="text-center">
@@ -170,7 +171,7 @@ const HeroSection = ({ onSearch }: HeroSectionProps) => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1, y: [0, 10, 0] }}
                 transition={{ duration: 2, repeat: Infinity, delay: 1 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2"
+                className="absolute bottom-8 left-1/2 -translate-x-1/2 pointer-events-none"
             >
                 <div className="w-6 h-10 rounded-full border-2 border-white/30 flex items-start justify-center p-2">
                     <motion.div
@@ -182,7 +183,7 @@ const HeroSection = ({ onSearch }: HeroSectionProps) => {
             </motion.div>
 
             {/* Background Image Indicators */}
-            <div className="absolute bottom-8 right-8 flex gap-2">
+            <div className="absolute bottom-8 right-8 flex gap-2 z-20 pointer-events-auto">
                 {backgroundImages.map((_, index) => (
                     <button
                         key={index}

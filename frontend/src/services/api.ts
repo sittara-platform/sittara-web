@@ -24,6 +24,28 @@ import {
 
 // Configuration
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3002/api';
+const SUPABASE_URL = 'https://dxekhdiomzpfcwitzhbj.supabase.co';
+const STORAGE_BASE_URL = `${SUPABASE_URL}/storage/v1/object/public/images/`;
+
+// Helper to reliably format image URLs
+export function getImageUrl(path: string | null | undefined): string {
+    if (!path) return '';
+
+    // If it's already a full http/https URL, return it as is
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+        return path;
+    }
+
+    // If it's a local generic placeholder or data URI, return it
+    if (path.startsWith('/') || path.startsWith('data:')) {
+        return path;
+    }
+
+    // Otherwise, assume it's a relative path from Supabase storage bucket 'images'
+    // Ensure we don't have double slashes
+    const cleanPath = path.startsWith('/') ? path.slice(1) : path;
+    return `${STORAGE_BASE_URL}${cleanPath}`;
+}
 
 // Helper function for API calls
 async function apiCall<T>(
@@ -123,7 +145,7 @@ function transformRestaurant(data: any): Restaurant {
         id: item.id,
         name: item.name,
         description: item.description || '',
-        image: item.image || item.image_url || '/placeholder-restaurant.jpg',
+        image: getImageUrl(item.image || item.image_url) || '/placeholder-restaurant.jpg',
         rating: item.rating || item.averageRating || 0,
         reviewCount: item.review_count || item.reviewCount || 0,
         cuisine: item.cuisine || item.cuisine_type || 'General',
@@ -243,7 +265,7 @@ function transformMenuItem(data: any): MenuItem {
         description: data.description || '',
         price: data.price,
         category: data.category,
-        image: data.image_url,
+        image: getImageUrl(data.image_url || data.image),
         isHighlighted: data.is_highlighted,
         isAvailable: data.is_available,
     };

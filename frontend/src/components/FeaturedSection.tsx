@@ -80,7 +80,7 @@ const FeaturedSection = ({
     }
 
     return (
-        <section className="py-16 bg-background">
+        <section className="py-16 bg-background/50 backdrop-blur-sm">
             <div className="container mx-auto px-4">
                 {/* Header */}
                 <motion.div
@@ -113,7 +113,7 @@ const FeaturedSection = ({
 
                 {/* Cards Grid */}
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {restaurants.slice(0, 6).map((restaurant, index) => (
+                    {restaurants.slice(0, 3).map((restaurant, index) => (
                         <motion.div
                             key={restaurant.id}
                             initial={{ opacity: 0, y: 30 }}
@@ -130,7 +130,7 @@ const FeaturedSection = ({
                 </div>
 
                 {/* View More CTA */}
-                {restaurants.length > 6 && (
+                {restaurants.length > 3 && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         whileInView={{ opacity: 1 }}
