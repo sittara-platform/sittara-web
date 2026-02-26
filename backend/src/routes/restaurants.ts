@@ -196,23 +196,75 @@ router.get('/:id/tables', async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
 
-        const { data: tables, error } = await supabaseAdmin
+        const { data: tables, error: tablesError } = await supabaseAdmin
             .from('tables')
             .select('*')
-            .eq('restaurant_id', id);
+            .eq('restaurant_id', id)
+            .order('number', { ascending: true });
 
-        if (error) {
-            console.error('Error fetching tables:', error);
-            res.status(500).json({
-                success: false,
-                error: 'Error fetching tables',
-            });
+        if (tablesError) {
+            console.error('Error fetching tables:', tablesError);
+            res.status(500).json({ success: false, error: 'Error fetching tables' });
             return;
         }
 
+        // Get today's reservations to find current/next occupant
+        const today = new Date().toISOString().split('T')[0];
+        const { data: reservations } = await supabaseAdmin
+            .from('reservations')
+            .select(`
+                *,
+                users (id, name, email, phone)
+            `)
+            .eq('restaurant_id', id)
+            .eq('date', today)
+            .not('status', 'in', '("cancelled", "no_show")')
+            .order('time', { ascending: true });
+
+        // Map tables to include reservation status
+        const tablesWithReservations = tables.map(table => {
+            const tableId = table.id;
+
+            // Find reservations that include this table (either via table_id or table_ids array)
+            const tableReservations = reservations?.filter(r =>
+                r.table_id === tableId || (r.table_ids && r.table_ids.includes(tableId))
+            ) || [];
+
+            const now = new Date();
+            const currentTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+            // Current: Seated or arrived, or confirmed and time has passed
+            const current = tableReservations.find(r =>
+                ['seated', 'arrived'].includes(r.status) ||
+                (r.status === 'confirmed' && r.time <= currentTime)
+            );
+
+            // Next: The one immediately after current or the first upcoming one
+            const next = tableReservations.find(r =>
+                r.time > currentTime && r.status !== 'completed' && r.id !== current?.id
+            );
+
+            return {
+                ...table,
+                currentReservation: current ? {
+                    customerName: current.users?.name || 'Cliente',
+                    time: current.time,
+                    guests: current.guest_count,
+                    arrivedAt: current.arrived_at ? new Date(current.arrived_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : undefined,
+                    status: current.status
+                } : undefined,
+                nextReservation: next ? {
+                    customerName: next.users?.name || 'Cliente',
+                    time: next.time,
+                    guests: next.guest_count,
+                    status: next.status
+                } : undefined
+            };
+        });
+
         res.json({
             success: true,
-            data: tables,
+            data: tablesWithReservations,
         });
     } catch (error) {
         console.error('Get tables error:', error);
@@ -792,9 +844,37 @@ router.get('/:id/admin/reservations', authMiddleware, async (req: Request, res: 
             return;
         }
 
+        // Fetch all tables involved in these reservations for multi-table support
+        const allTableIds: string[] = [];
+        reservations?.forEach((r: any) => {
+            if (r.table_id) allTableIds.push(r.table_id);
+            if (r.table_ids && Array.isArray(r.table_ids)) {
+                r.table_ids.forEach((tid: string) => {
+                    if (!allTableIds.includes(tid)) allTableIds.push(tid);
+                });
+            }
+        });
+
+        const { data: allTables } = allTableIds.length > 0
+            ? await supabaseAdmin.from('tables').select('id, number, name, capacity').in('id', allTableIds)
+            : { data: [] };
+
+        const tableMap = new Map(allTables?.map((t: any) => [t.id, t]));
+
+        const reservationsWithTables = reservations?.map((r: any) => {
+            const tableIds = r.table_ids && Array.isArray(r.table_ids) && r.table_ids.length > 0
+                ? r.table_ids
+                : (r.table_id ? [r.table_id] : []);
+
+            return {
+                ...r,
+                tables: tableIds.map((tid: string) => tableMap.get(tid)).filter(Boolean)
+            };
+        });
+
         res.json({
             success: true,
-            data: reservations,
+            data: reservationsWithTables,
         });
     } catch (error) {
         console.error('Admin reservations error:', error);
@@ -868,11 +948,39 @@ router.get('/:id/reservations', authMiddleware, async (req: Request, res: Respon
             return;
         }
 
-        console.log('[RESERVATIONS DEBUG] Found reservations:', reservations?.length || 0);
+        // Fetch all tables involved in these reservations for multi-table support
+        const allTableIds: string[] = [];
+        reservations?.forEach((r: any) => {
+            if (r.table_id) allTableIds.push(r.table_id);
+            if (r.table_ids && Array.isArray(r.table_ids)) {
+                r.table_ids.forEach((tid: string) => {
+                    if (!allTableIds.includes(tid)) allTableIds.push(tid);
+                });
+            }
+        });
+
+        const { data: allTables } = allTableIds.length > 0
+            ? await supabaseAdmin.from('tables').select('id, number, name, capacity').in('id', allTableIds)
+            : { data: [] };
+
+        const tableMap = new Map(allTables?.map((t: any) => [t.id, t]));
+
+        const reservationsWithTables = reservations?.map((r: any) => {
+            const tableIds = r.table_ids && Array.isArray(r.table_ids) && r.table_ids.length > 0
+                ? r.table_ids
+                : (r.table_id ? [r.table_id] : []);
+
+            return {
+                ...r,
+                tables: tableIds.map((tid: string) => tableMap.get(tid)).filter(Boolean)
+            };
+        });
+
+        console.log('[RESERVATIONS DEBUG] Found reservations:', reservationsWithTables?.length || 0);
 
         res.json({
             success: true,
-            data: reservations || [],
+            data: reservationsWithTables || [],
         });
     } catch (error) {
         console.error('Restaurant reservations error:', error);

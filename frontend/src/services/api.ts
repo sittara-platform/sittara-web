@@ -6,20 +6,20 @@
  */
 
 import {
-    Restaurant,
-    Table,
-    Reservation,
-    Offer,
-    Review,
-    User,
-    WaitlistEntry,
-    MenuItem,
-    TimeSlot,
-    DashboardMetrics,
     AISuggestion,
     ApiResponse,
+    DashboardMetrics,
+    MenuItem,
+    Offer,
+    Reservation,
+    ReservationFilters,
+    Restaurant,
     RestaurantFilters,
-    ReservationFilters
+    Review,
+    Table,
+    TimeSlot,
+    User,
+    WaitlistEntry
 } from '@/types';
 
 // Configuration
@@ -204,11 +204,20 @@ function transformReservation(data: any): Reservation {
     // Handle joined table data - backend returns 'tables' not 'table'
     const tableData = data.tables || data.table;
 
+    // Handle multiple tables if available
+    const tableIds = data.table_ids || (data.table_id ? [data.table_id] : []);
+
+    // If tableData is an array (from a join with multiple tables)
+    const tables = Array.isArray(tableData)
+        ? tableData.map(t => transformTable(t))
+        : (tableData ? [transformTable(tableData)] : []);
+
     return {
         id: data.id,
         restaurantId: data.restaurant_id,
         userId: data.user_id,
         tableId: data.table_id,
+        tableIds: tableIds,
         date: data.date,
         time: data.time,
         guestCount: data.guest_count,
@@ -223,20 +232,9 @@ function transformReservation(data: any): Reservation {
         qrCode: data.qr_code,
         createdAt: data.created_at,
         hasReview: data.has_review || false,
-        // Include table info for display
-        table: tableData ? {
-            id: tableData.id,
-            restaurantId: data.restaurant_id,
-            number: tableData.number,
-            capacity: tableData.capacity,
-            status: 'disponible' as const,
-            x: 0,
-            y: 0,
-            shape: 'round' as const,
-            width: 60,
-            height: 60,
-            zone: 'main' as const,
-        } : undefined,
+        // Primary table for backward compatibility
+        table: tables[0],
+        tables: tables,
     };
 }
 

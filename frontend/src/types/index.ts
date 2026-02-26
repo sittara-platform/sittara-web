@@ -91,10 +91,12 @@ export interface Reservation {
     createdAt: string;
     updatedAt?: string;
     hasReview?: boolean;
+    tableIds?: string[];
     // Populated fields
     restaurant?: Restaurant;
     user?: User;
     table?: Table;
+    tables?: Table[];
 }
 
 // Time Slot Types

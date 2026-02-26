@@ -1,20 +1,7 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import {
-    Search, Filter, Calendar, Clock, Users,
-    Check, X, MoreHorizontal, Phone, Mail, MessageSquare,
-    Eye, Edit, Download, Loader2
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import AdminLayout from '@/components/admin/AdminLayout';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -30,6 +17,14 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -39,16 +34,28 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import AdminLayout from '@/components/admin/AdminLayout';
-import { cn } from '@/lib/utils';
-import { useRestaurantReservations, useUpdateReservationStatus, useCompleteService } from '@/hooks/useData';
 import { useRestaurantAuth, withRestaurantAuth } from '@/contexts/RestaurantAuthContext';
+import { useCompleteService, useRestaurantReservations, useUpdateReservationStatus } from '@/hooks/useData';
+import { cn } from '@/lib/utils';
 import { Reservation, ReservationStatus } from '@/types';
-import { format, isWithinInterval, startOfWeek, endOfWeek, startOfMonth, endOfMonth, parseISO, isSameDay } from 'date-fns';
+import { endOfMonth, endOfWeek, format, isWithinInterval, parseISO, startOfMonth, startOfWeek } from 'date-fns';
 import { es } from 'date-fns/locale';
+import {
+    AlertCircle,
+    Calendar,
+    Check,
+    Clock,
+    Download,
+    Eye,
+    Filter,
+    Loader2,
+    MoreHorizontal, Phone,
+    Search,
+    Users,
+    X
+} from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const ReservationsManagementPage = () => {
     const { restaurant } = useRestaurantAuth();
@@ -189,7 +196,7 @@ const ReservationsManagementPage = () => {
                 `"${r.customerPhone || ''}"`,
                 r.date,
                 r.time,
-                r.table?.number || 'Sin mesa',
+                r.tables && r.tables.length > 0 ? r.tables.map(t => t.number).join(';') : (r.table?.number || 'Sin mesa'),
                 r.guestCount,
                 r.status,
                 r.depositAmount || 0,
@@ -339,9 +346,15 @@ const ReservationsManagementPage = () => {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <Badge variant={reservation.table?.number ? "outline" : "secondary"} className="text-xs font-normal">
-                                                        {reservation.table?.number ? `Mesa ${reservation.table.number}` : 'Por asignar'}
-                                                    </Badge>
+                                                    {reservation.tables && reservation.tables.length > 1 ? (
+                                                        <Badge variant="outline" className="text-xs font-semibold border-primary/30 bg-primary/5 text-primary">
+                                                            <span>{`Mesas ${reservation.tables.map(t => t.number).join(', ')}`}</span>
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant={reservation.table?.number ? "outline" : "secondary"} className="text-xs font-normal">
+                                                            {reservation.table?.number ? `Mesa ${reservation.table.number}` : 'Por asignar'}
+                                                        </Badge>
+                                                    )}
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -486,7 +499,9 @@ const ReservationsManagementPage = () => {
                                                     <div>
                                                         <p className="font-semibold">{reservation.time.substring(0, 5)} - {reservation.customerName}</p>
                                                         <p className="text-sm text-muted-foreground">
-                                                            {reservation.table?.number ? `Mesa ${reservation.table.number}` : 'Sin mesa'} • {reservation.guestCount} personas
+                                                            {reservation.tables && reservation.tables.length > 0
+                                                                ? `Mesas ${reservation.tables.map(t => t.number).join(', ')}`
+                                                                : 'Sin mesa'} • {reservation.guestCount} personas
                                                         </p>
                                                         {reservation.occasion && (
                                                             <Badge variant="outline" className="mt-2 text-xs">{reservation.occasion}</Badge>
@@ -535,7 +550,9 @@ const ReservationsManagementPage = () => {
                                         <div className="space-y-1">
                                             <p className="text-xs text-muted-foreground uppercase tracking-wider">Mesa / Personas</p>
                                             <p className="font-medium">
-                                                {selectedReservation.table?.number ? `Mesa ${selectedReservation.table.number}` : 'Sin mesa'} • {selectedReservation.guestCount} personas
+                                                {selectedReservation.tables && selectedReservation.tables.length > 0
+                                                    ? `Mesas ${selectedReservation.tables.map(t => t.number).join(', ')}`
+                                                    : 'Sin mesa'} • {selectedReservation.guestCount} personas
                                             </p>
                                         </div>
                                     </div>

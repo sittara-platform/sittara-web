@@ -1,19 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import {
-    Users, Clock, RefreshCw, Grid3X3, ZoomIn, ZoomOut,
-    Edit, Settings, Check, Layout, Trash2, Move, MousePointer2, Plus, ArrowRight
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import AdminLayout from '@/components/admin/AdminLayout';
 import { Badge } from '@/components/ui/badge';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -22,20 +9,40 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import AdminLayout from '@/components/admin/AdminLayout';
-import { cn } from '@/lib/utils';
-import { useTables, useUpdateTableStatus, useCreateTable, useUpdateTable, useDeleteTable } from '@/hooks/useData';
 import { useRestaurantAuth } from '@/contexts/RestaurantAuthContext';
+import { useCreateTable, useDeleteTable, useTables, useUpdateTable, useUpdateTableStatus } from '@/hooks/useData';
+import { cn } from '@/lib/utils';
 import { Table, TableStatus, TableZone } from '@/types';
+import { motion } from 'framer-motion';
+import {
+    Check,
+    Clock,
+    Edit,
+    Grid3X3,
+    Layout,
+    Loader2,
+    MousePointer2, Plus,
+    RefreshCw,
+    Trash2,
+    Users,
+    ZoomIn, ZoomOut
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 
 // Extended table type for admin view
 type AdminTable = Table & {
@@ -44,11 +51,13 @@ type AdminTable = Table & {
         time: string;
         guests: number;
         arrivedAt?: string;
+        status?: string;
     };
     nextReservation?: {
         customerName: string;
         time: string;
         guests: number;
+        status?: string;
     };
 };
 
@@ -661,6 +670,7 @@ const TableMapOperativePage = () => {
                                                 </div>
                                                 <p className="text-muted-foreground text-xs pl-8">
                                                     {mesa.currentReservation.guests} pers • {mesa.currentReservation.arrivedAt && getTimeElapsed(mesa.currentReservation.arrivedAt)}
+                                                    {mesa.currentReservation.status === 'confirmed' && ' • Por llegar'}
                                                 </p>
                                             </div>
                                         )}

@@ -163,6 +163,7 @@ CREATE TABLE public.reservations (
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone,
   payment_intent_id character varying,
+  table_ids ARRAY DEFAULT '{}'::uuid[],
   CONSTRAINT reservations_pkey PRIMARY KEY (id),
   CONSTRAINT reservations_restaurant_id_fkey FOREIGN KEY (restaurant_id) REFERENCES public.restaurants(id),
   CONSTRAINT reservations_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id),
@@ -289,6 +290,7 @@ CREATE TABLE public.users (
   verification_code character varying,
   reset_token character varying,
   reset_token_expires timestamp with time zone,
+  push_token character varying,
   CONSTRAINT users_pkey PRIMARY KEY (id)
 );
 CREATE TABLE public.verification_codes (
