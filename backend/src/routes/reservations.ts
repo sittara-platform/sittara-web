@@ -28,6 +28,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         const {
             restaurantId,
             tableId,
+            tableIds, // New field for multiple tables
             date,
             time,
             guestCount,
@@ -38,28 +39,34 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         } = req.body;
 
         // Validate required fields
-        if (!restaurantId || !tableId || !date || !time || !guestCount) {
+        if (!restaurantId || (!tableId && !tableIds) || !date || !time || !guestCount) {
             res.status(400).json({
                 success: false,
-                error: 'Missing required fields: restaurantId, tableId, date, time, guestCount',
+                error: 'Missing required fields: restaurantId, tableId/tableIds, date, time, guestCount',
             });
             return;
         }
 
-        // Check if table is available for the given date/time
-        const { data: existingReservation } = await supabase
+        const normalizedTableIds = tableIds || [tableId];
+        const primaryTableId = tableId || normalizedTableIds[0];
+
+        // Check if any of the tables are already reserved for the given date/time
+        const { data: existingReservations } = await supabase
             .from('reservations')
-            .select('id')
-            .eq('table_id', tableId)
+            .select('id, table_id, table_ids')
             .eq('date', date)
             .eq('time', time)
-            .not('status', 'in', '("cancelled","no_show")')
-            .single();
+            .not('status', 'in', '("cancelled","no_show")');
 
-        if (existingReservation) {
+        const isConflict = existingReservations?.some(res => {
+            const resTableIds = res.table_ids || [res.table_id];
+            return normalizedTableIds.some((tid: string) => resTableIds.includes(tid));
+        });
+
+        if (isConflict) {
             res.status(409).json({
                 success: false,
-                error: 'This table is already reserved for the selected time',
+                error: 'One or more tables are already reserved for the selected time',
             });
             return;
         }
@@ -76,7 +83,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             .insert({
                 restaurant_id: restaurantId,
                 user_id: userId,
-                table_id: tableId,
+                table_id: primaryTableId,
+                table_ids: normalizedTableIds, // Save all tables
                 date,
                 time,
                 guest_count: Number(guestCount),
@@ -87,7 +95,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 deposit_amount: depositAmount ? Number(depositAmount) : null,
                 deposit_paid_at: depositPaid ? new Date().toISOString() : null,
                 qr_code: qrCode,
-                // These fields CANNOT be set by the client via mass assignment
                 created_at: new Date().toISOString()
             })
             .select()
@@ -102,11 +109,11 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        // Update table status to pending
-        await supabase
+        // Update all tables status to pending
+        await supabaseAdmin
             .from('tables')
             .update({ status: 'pending' })
-            .eq('id', tableId);
+            .in('id', normalizedTableIds);
 
         // Send confirmation email
         if (req.user?.email) {
@@ -368,7 +375,7 @@ router.patch('/:id/status', authMiddleware, async (req: Request, res: Response) 
         // Get the reservation first using admin client to bypass RLS
         const { data: reservation, error: fetchError } = await supabaseAdmin
             .from('reservations')
-            .select('*, tables(id)')
+            .select('*, table_ids')
             .eq('id', id)
             .single();
 
@@ -429,10 +436,11 @@ router.patch('/:id/status', authMiddleware, async (req: Request, res: Response) 
         }
 
         if (tableStatus) {
+            const tablesToUpdate = reservation.table_ids || [reservation.table_id];
             await supabaseAdmin
                 .from('tables')
                 .update({ status: tableStatus })
-                .eq('id', reservation.table_id);
+                .in('id', tablesToUpdate);
         }
 
         // ==========================================
