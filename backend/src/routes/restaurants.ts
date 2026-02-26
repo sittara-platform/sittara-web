@@ -378,25 +378,20 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
         // Deposits only apply if: global flag is on AND (no specific days OR today is a deposit day)
         const isDayForDeposit = depositRequired && (depositDays.length === 0 || depositDays.includes(dayName));
 
-        // 5. For each time slot, check if ANY table is available
+        // 5. Fetch ALL active tables for this restaurant
         const guestCount = parseInt(guests as string);
 
-        const { data: tables } = await supabaseAdmin
+        const { data: allTables } = await supabaseAdmin
             .from('tables')
-            .select('id')
+            .select('id, number, capacity')
             .eq('restaurant_id', id)
-            .gte('capacity', guestCount)
             .eq('is_active', true);
 
-        console.log(`[TIMESLOTS DEBUG] Found ${tables?.length || 0} tables with capacity >= ${guestCount}`);
-
-        if (!tables || tables.length === 0) {
+        if (!allTables || allTables.length === 0) {
+            console.log(`[TIMESLOTS DEBUG] No active tables found for restaurant ${id}`);
             res.json({ success: true, data: [] });
             return;
         }
-
-        const tableIds = tables.map((t: any) => t.id);
-        console.log(`[TIMESLOTS DEBUG] Table IDs: ${tableIds.join(', ')}`);
 
         // Get all reservations for this date
         const { data: reservations } = await supabaseAdmin
@@ -410,21 +405,33 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
         const slotsWithInfo = allTimeSlots.map(slot => {
             const reservationsAtSlot = reservations?.filter((r: any) => r.time === slot) || [];
             const reservedTableIds = reservationsAtSlot.map((r: any) => r.table_id);
-            const isAvailable = tableIds.some(tid => !reservedTableIds.includes(tid));
 
-            // Deposit logic: requires deposit if global flag is on, today is deposit day, and slot is in deposit hours
+            // Available tables at this specific slot
+            const availableTablesAtSlot = allTables.filter(t => !reservedTableIds.includes(t.id));
+
+            // Case 1: Direct availability (is there a single table big enough?)
+            const directTable = availableTablesAtSlot.find(t => t.capacity >= guestCount);
+
+            // Case 2: Joined availability (can we combine multiple tables?)
+            const totalCapacity = availableTablesAtSlot.reduce((sum, t) => sum + t.capacity, 0);
+            const canJoin = !directTable && totalCapacity >= guestCount;
+
+            const isAvailable = !!directTable || canJoin;
+
+            // Deposit logic
             const slotRequiresDeposit = isDayForDeposit && depositHours.includes(slot);
 
             return {
                 time: slot,
                 available: isAvailable,
+                isJoinedTable: canJoin, // New flag for UI
                 requiresDeposit: slotRequiresDeposit,
                 depositAmount: slotRequiresDeposit ? depositAmount : 0,
-                isPeak: depositHours.includes(slot), // peak hour indicator
+                isPeak: depositHours.includes(slot),
             };
         });
 
-        console.log(`[TIMESLOTS DEBUG] Returning ${slotsWithInfo.length} slots with availability info`);
+        console.log(`[TIMESLOTS DEBUG] Returning ${slotsWithInfo.length} slots (some may have joined tables)`);
 
         res.json({
             success: true,
