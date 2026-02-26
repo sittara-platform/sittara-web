@@ -495,8 +495,8 @@ router.post('/:id/cancel',
             const { id } = req.params;
             const { reason } = req.body;
 
-            // Get the reservation
-            const { data: reservation, error: fetchError } = await supabase
+            // Get the reservation using admin client for robustness (RLS bypass)
+            const { data: reservation, error: fetchError } = await supabaseAdmin
                 .from('reservations')
                 .select('*')
                 .eq('id', id)
