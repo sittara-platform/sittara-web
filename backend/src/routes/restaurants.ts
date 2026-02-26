@@ -242,12 +242,11 @@ router.get('/:id/tables/available', async (req: Request, res: Response) => {
 
         const guestCount = parseInt(guests as string);
 
-        // Get all tables for this restaurant that can fit the guests
+        // Get ALL active tables for this restaurant
         const { data: tables, error: tablesError } = await supabaseAdmin
             .from('tables')
             .select('*')
             .eq('restaurant_id', id)
-            .gte('capacity', guestCount)
             .eq('is_active', true);
 
         if (tablesError) {
@@ -262,7 +261,7 @@ router.get('/:id/tables/available', async (req: Request, res: Response) => {
 
         const { data: reservations, error: reservationsError } = await supabaseAdmin
             .from('reservations')
-            .select('table_id, status')
+            .select('table_id, table_ids, status')
             .eq('restaurant_id', id)
             .eq('date', reservationDate)
             .eq('time', reservationTime)
@@ -274,9 +273,16 @@ router.get('/:id/tables/available', async (req: Request, res: Response) => {
             return;
         }
 
-        // Filter out tables that are already reserved
-        const reservedTableIds = reservations?.map((r: any) => r.table_id) || [];
-        const availableTables = tables.filter((table: any) => !reservedTableIds.includes(table.id));
+        // Filter out tables that are already reserved (checking both table_id and table_ids array)
+        const reservedTableIds = new Set<string>();
+        reservations?.forEach((r: any) => {
+            if (r.table_id) reservedTableIds.add(r.table_id);
+            if (r.table_ids && Array.isArray(r.table_ids)) {
+                r.table_ids.forEach((tid: string) => reservedTableIds.add(tid));
+            }
+        });
+
+        const availableTables = tables.filter((table: any) => !reservedTableIds.has(table.id));
 
         res.json({
             success: true,
