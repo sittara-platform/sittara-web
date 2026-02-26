@@ -371,12 +371,12 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
 
         // 4. Check deposits config
         const depositRequired = settings.depositRequired === true;
-        const depositHours: string[] = settings.depositHours || [];
-        const depositDays: string[] = settings.depositDays || [];
+        const depositHours = Array.isArray(settings.depositHours) ? settings.depositHours : [];
+        const depositDays = Array.isArray(settings.depositDays) ? settings.depositDays : [];
         const depositAmount = settings.depositAmount || 0;
 
         // Deposits only apply if: global flag is on AND (no specific days OR today is a deposit day)
-        const isDayForDeposit = depositDays.length === 0 || depositDays.includes(dayName);
+        const isDayForDeposit = depositRequired && (depositDays.length === 0 || depositDays.includes(dayName));
 
         // 5. For each time slot, check if ANY table is available
         const guestCount = parseInt(guests as string);
@@ -413,7 +413,7 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
             const isAvailable = tableIds.some(tid => !reservedTableIds.includes(tid));
 
             // Deposit logic: requires deposit if global flag is on, today is deposit day, and slot is in deposit hours
-            const slotRequiresDeposit = depositRequired && isDayForDeposit && depositHours.includes(slot);
+            const slotRequiresDeposit = isDayForDeposit && depositHours.includes(slot);
 
             return {
                 time: slot,
