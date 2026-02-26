@@ -540,20 +540,19 @@ router.post('/:id/cancel',
                 return;
             }
 
-            // Cancel the reservation
-            const { error } = await supabase
+            // Cancel the reservation using dedicated fields
+            const { error: updateError } = await supabaseAdmin
                 .from('reservations')
                 .update({
                     status: 'cancelled',
-                    special_request: reservation.special_request
-                        ? `${reservation.special_request}\n\n[Cancelled: ${reason || 'No reason provided'}]`
-                        : `[Cancelled: ${reason || 'No reason provided'}]`,
+                    cancellation_reason: reason || 'No reason provided',
+                    cancelled_at: new Date().toISOString(),
                     updated_at: new Date().toISOString(),
                 })
                 .eq('id', id);
 
-            if (error) {
-                console.error('Error cancelling reservation:', error);
+            if (updateError) {
+                console.error('Error cancelling reservation:', updateError);
                 res.status(500).json({
                     success: false,
                     error: 'Error cancelling reservation',
@@ -561,11 +560,15 @@ router.post('/:id/cancel',
                 return;
             }
 
-            // Free up the table
-            await supabase
+            // Free up all tables involved (single or multiple)
+            const tablesToFree = reservation.table_ids && Array.isArray(reservation.table_ids) && reservation.table_ids.length > 0
+                ? reservation.table_ids
+                : [reservation.table_id];
+
+            await supabaseAdmin
                 .from('tables')
                 .update({ status: 'available' })
-                .eq('id', reservation.table_id);
+                .in('id', tablesToFree);
 
             // Send cancellation email
             if (req.user?.email) {
