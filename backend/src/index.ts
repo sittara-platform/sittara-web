@@ -1,31 +1,31 @@
-import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import express, { NextFunction, Request, Response } from 'express';
+import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import rateLimit from 'express-rate-limit';
 
 import { env, isDevelopment } from './config/env.js';
 
 // Import routes
-import restaurantsRouter from './routes/restaurants.js';
-import reservationsRouter from './routes/reservations.js';
-import authRouter from './routes/auth.js';
-import offersRouter from './routes/offers.js';
-import reviewsRouter from './routes/reviews.js';
-import staffRouter from './routes/staff.js';
 import adminRouter from './routes/admin/index.js';
-import uploadRouter from './routes/upload.js';
-import verificationRouter from './routes/verification.js';
-import geocodeRouter from './routes/geocode.js';
-import paymentsRouter from './routes/payments.js';
+import authRouter from './routes/auth.js';
 import chatbotRouter from './routes/chatbot.js';
 import favoritesRouter from './routes/favorites.js';
-import notificationsRouter from './routes/notifications.js';
-import menuCategoriesRouter from './routes/menu-categories.js';
-import waitlistRouter from './routes/waitlist.js';
-import userRouter from './routes/user.js';
+import geocodeRouter from './routes/geocode.js';
 import healthRouter from './routes/health.js';
-import { observabilityMiddleware, Logger } from './services/observability.js';
+import menuCategoriesRouter from './routes/menu-categories.js';
+import notificationsRouter from './routes/notifications.js';
+import offersRouter from './routes/offers.js';
+import paymentsRouter from './routes/payments.js';
+import reservationsRouter from './routes/reservations.js';
+import restaurantsRouter from './routes/restaurants.js';
+import reviewsRouter from './routes/reviews.js';
+import staffRouter from './routes/staff.js';
+import uploadRouter from './routes/upload.js';
+import userRouter from './routes/user.js';
+import verificationRouter from './routes/verification.js';
+import waitlistRouter from './routes/waitlist.js';
+import { observabilityMiddleware } from './services/observability.js';
 
 // Create Express app
 const app = express();
@@ -141,7 +141,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 
 // Only start server if not in test mode
 if (process.env.NODE_ENV !== 'test') {
-    const server = app.listen(env.port, () => {
+    const server = app.listen(env.port, '0.0.0.0', () => {
         console.log('');
         console.log('🍽️  ════════════════════════════════════════════');
         console.log('');

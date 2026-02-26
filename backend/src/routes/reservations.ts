@@ -1,9 +1,9 @@
-import { Router, Request, Response } from 'express';
-import { supabase, supabaseAdmin } from '../config/supabase.js';
-import { authMiddleware } from '../middleware/auth.js';
-import { auditMiddleware } from '../middleware/audit.js';
 import crypto from 'crypto';
+import { Request, Response, Router } from 'express';
 import Stripe from 'stripe';
+import { supabase, supabaseAdmin } from '../config/supabase.js';
+import { auditMiddleware } from '../middleware/audit.js';
+import { authMiddleware } from '../middleware/auth.js';
 import * as emailService from '../services/email.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
@@ -433,6 +433,32 @@ router.patch('/:id/status', authMiddleware, async (req: Request, res: Response) 
                 .from('tables')
                 .update({ status: tableStatus })
                 .eq('id', reservation.table_id);
+        }
+
+        // ==========================================
+        // SEND PUSH NOTIFICATION (Fail-Safe)
+        // ==========================================
+        if (status === 'confirmed' && reservation.user_id) {
+            try {
+                // Get user's push token
+                const { data: userData } = await supabaseAdmin
+                    .from('users')
+                    .select('push_token')
+                    .eq('id', reservation.user_id)
+                    .single();
+
+                if (userData?.push_token) {
+                    const { ExpoPushService } = await import('../services/expoPush.js');
+                    await ExpoPushService.sendPushNotification(
+                        userData.push_token,
+                        '¡Reserva Confirmada!',
+                        'El restaurante ha aceptado tu reservación. ¡Te esperamos!'
+                    );
+                    console.log(`[Push] Envió notificación de confirmación a ${reservation.user_id}`);
+                }
+            } catch (pushError) {
+                console.error('[Push] Fallo silencioso al enviar notificación:', pushError);
+            }
         }
 
         res.json({
