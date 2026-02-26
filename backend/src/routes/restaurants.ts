@@ -1,6 +1,6 @@
-import { Router, Request, Response } from 'express';
-import { supabase, supabaseAdmin } from '../config/supabase.js';
-import { optionalAuthMiddleware, authMiddleware } from '../middleware/auth.js';
+import { Request, Response, Router } from 'express';
+import { supabaseAdmin } from '../config/supabase.js';
+import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -333,6 +333,7 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
 
         if (openingHours[dayName]) {
             if (openingHours[dayName].closed) {
+                console.log(`[TIMESLOTS DEBUG] Restaurant is closed on ${dayName}`);
                 res.json({ success: true, data: [] });
                 return;
             }
@@ -342,6 +343,8 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
             openTime = (restaurant.open_time || '12:00').substring(0, 5);
             closeTime = (restaurant.close_time || '23:00').substring(0, 5);
         }
+
+        console.log(`[TIMESLOTS DEBUG] Opening hours for ${dayName}: ${openTime} - ${closeTime}`);
 
         // 3. Generate time slots between open and close (in 30-min increments)
         const allTimeSlots: string[] = [];
@@ -364,6 +367,8 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
             }
         }
 
+        console.log(`[TIMESLOTS DEBUG] Total slots generated: ${allTimeSlots.length}`);
+
         // 4. Check deposits config
         const depositRequired = settings.depositRequired === true;
         const depositHours: string[] = settings.depositHours || [];
@@ -383,12 +388,15 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
             .gte('capacity', guestCount)
             .eq('is_active', true);
 
+        console.log(`[TIMESLOTS DEBUG] Found ${tables?.length || 0} tables with capacity >= ${guestCount}`);
+
         if (!tables || tables.length === 0) {
             res.json({ success: true, data: [] });
             return;
         }
 
         const tableIds = tables.map((t: any) => t.id);
+        console.log(`[TIMESLOTS DEBUG] Table IDs: ${tableIds.join(', ')}`);
 
         // Get all reservations for this date
         const { data: reservations } = await supabaseAdmin
@@ -415,6 +423,8 @@ router.get('/:id/timeslots', async (req: Request, res: Response) => {
                 isPeak: depositHours.includes(slot), // peak hour indicator
             };
         });
+
+        console.log(`[TIMESLOTS DEBUG] Returning ${slotsWithInfo.length} slots with availability info`);
 
         res.json({
             success: true,
