@@ -31,7 +31,7 @@ import OffersManagementPage from "./pages/admin/OffersManagementPage";
 import MenuManagementPage from "./pages/admin/MenuManagementPage";
 import ReviewsPage from "./pages/admin/ReviewsPage";
 import ReportsPage from "./pages/admin/ReportsPage";
-import AISuggestionsPage from "./pages/admin/AISuggestionsPage";
+import CancellationReasonsPage from "./pages/admin/CancellationReasonsPage";
 import RestaurantSettingsPage from "./pages/admin/RestaurantSettingsPage";
 
 // Staff Pages
@@ -84,7 +84,7 @@ const App = () => (
                 <Route path="/admin/menu" element={<MenuManagementPage />} />
                 <Route path="/admin/opiniones" element={<ReviewsPage />} />
                 <Route path="/admin/reportes" element={<ReportsPage />} />
-                <Route path="/admin/ia-sugerencias" element={<AISuggestionsPage />} />
+                <Route path="/admin/motivos-cancelacion" element={<CancellationReasonsPage />} />
                 <Route path="/admin/configuracion" element={<RestaurantSettingsPage />} />
 
                 {/* Staff Routes */}

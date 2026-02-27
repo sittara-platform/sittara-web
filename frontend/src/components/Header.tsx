@@ -54,10 +54,8 @@ const Header = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(255,100,0,0.4)]">
-              <span className="text-primary-foreground font-display text-xl">M</span>
-            </div>
+          <Link to="/" className="flex items-center gap-3">
+            <img src="/sittara-logo.jpg" alt="Sittara" className="w-10 h-10 rounded-full object-cover shadow-[0_0_15px_rgba(255,255,255,0.2)]" />
             <span className={`font-display text-xl font-semibold ${isHome ? 'text-white' : 'text-foreground'}`}>
               Sittara
             </span>

@@ -24,17 +24,54 @@ export const RestaurantAuthProvider = ({ children }: { children: ReactNode }) =>
 
     // Check for existing session on mount
     useEffect(() => {
-        const savedSession = localStorage.getItem(STORAGE_KEY);
-        if (savedSession) {
-            try {
-                const { user: savedUser, restaurant: savedRestaurant } = JSON.parse(savedSession);
-                setUser(savedUser);
-                setRestaurant(savedRestaurant);
-            } catch (e) {
-                localStorage.removeItem(STORAGE_KEY);
+        const verifySession = async () => {
+            const savedSession = localStorage.getItem(STORAGE_KEY);
+            if (savedSession) {
+                try {
+                    const parsedSession = JSON.parse(savedSession);
+
+                    // Optimistic load from storage
+                    if (parsedSession.user) setUser(parsedSession.user);
+                    if (parsedSession.restaurant) setRestaurant(parsedSession.restaurant);
+
+                    // Aggressively verify against backend to get latest restaurant mapping
+                    if (parsedSession.token) {
+                        try {
+                            const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3002/api'}/auth/verify`, {
+                                headers: {
+                                    'Authorization': `Bearer ${parsedSession.token}`
+                                }
+                            });
+
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data.success && data.data) {
+                                    // Update state with fresh DB data
+                                    setUser(data.data.user);
+                                    setRestaurant(data.data.restaurant);
+
+                                    // Update storage with fresh DB data
+                                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                                        ...parsedSession,
+                                        user: data.data.user,
+                                        restaurant: data.data.restaurant
+                                    }));
+                                }
+                            }
+                        } catch (apiErr) {
+                            console.error("Backend verification failed silently, using cached session", apiErr);
+                        }
+                    }
+
+                } catch (e) {
+                    console.error("Local session corrupted, clearing", e);
+                    localStorage.removeItem(STORAGE_KEY);
+                }
             }
-        }
-        setIsLoading(false);
+            setIsLoading(false);
+        };
+
+        verifySession();
     }, []);
 
     const login = async (email: string, password: string): Promise<boolean> => {

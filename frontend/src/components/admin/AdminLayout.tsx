@@ -5,7 +5,7 @@ import {
     LayoutDashboard, Calendar, Grid3X3, Users,
     Tag, UtensilsCrossed, Star, BarChart3, Sparkles, Settings,
     ChevronLeft, ChevronRight, Menu, X, Bell, LogOut, ChefHat,
-    User, HelpCircle, Moon, Sun, ClipboardList
+    User, HelpCircle, Moon, Sun, ClipboardList, AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -65,7 +65,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
         { icon: UtensilsCrossed, label: 'Menú Digital', path: '/admin/menu' },
         { icon: Star, label: 'Opiniones', path: '/admin/opiniones' },
         { icon: BarChart3, label: 'Reportes', path: '/admin/reportes' },
-        { icon: Sparkles, label: 'IA Sugerencias', path: '/admin/ia-sugerencias' },
+        { icon: AlertCircle, label: 'Motivos Cancel.', path: '/admin/motivos-cancelacion' },
         { icon: Settings, label: 'Configuración', path: '/admin/configuracion' },
     ];
 
@@ -90,6 +90,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
             description: '¿Necesitas asistencia? Contáctanos en soporte@mesafeliz.com o visita nuestra guía rápida.',
             action: {
                 label: 'Guía',
+                onClick: () => console.log('Ir a la guía'),
             },
         });
     };
@@ -106,9 +107,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                 {/* Logo */}
                 <div className="p-4 border-b border-sidebar-border">
                     <Link to="/admin/dashboard" className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center flex-shrink-0">
-                            <ChefHat className="w-6 h-6 text-sidebar-primary-foreground" />
-                        </div>
+                        <img src="/sittara-logo.jpg" alt="Sittara" className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                         <AnimatePresence>
                             {!isCollapsed && (
                                 <motion.div
@@ -193,9 +192,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                             {/* Mobile Header */}
                             <div className="p-4 border-b border-sidebar-border flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center">
-                                        <ChefHat className="w-6 h-6 text-sidebar-primary-foreground" />
-                                    </div>
+                                    <img src="/sittara-logo.jpg" alt="Sittara" className="w-10 h-10 rounded-lg object-cover" />
                                     <div>
                                         <h1 className="text-lg font-display font-bold">Sittara</h1>
                                         <p className="text-xs text-sidebar-foreground/60">Admin Panel</p>
