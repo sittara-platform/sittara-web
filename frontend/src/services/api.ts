@@ -656,6 +656,20 @@ export const reservationService = {
             autoArrived: json.autoArrived || false,
         };
     },
+
+    async assignTables(reservationId: string, tableIds: string[]): Promise<Reservation> {
+        const session = localStorage.getItem('mesafeliz_restaurant_session');
+        const token = session ? JSON.parse(session).token : null;
+
+        const data = await apiCall<any>(`/admin/reservas/${reservationId}/mesas`, {
+            method: 'PATCH',
+            body: JSON.stringify({ tableIds }),
+            headers: {
+                ...(token && { 'Authorization': `Bearer ${token}` })
+            }
+        });
+        return transformReservation(data);
+    },
 };
 
 // ============================================

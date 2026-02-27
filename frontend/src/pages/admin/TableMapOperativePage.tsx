@@ -24,7 +24,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useRestaurantAuth } from '@/contexts/RestaurantAuthContext';
-import { useCreateTable, useDeleteTable, useTables, useUpdateTable, useUpdateTableStatus } from '@/hooks/useData';
+import { useCreateTable, useDeleteTable, useTables, useUpdateTable, useUpdateTableStatus, useAssignTables, useRestaurantReservations } from '@/hooks/useData';
 import { cn } from '@/lib/utils';
 import { Table, TableStatus, TableZone } from '@/types';
 import { motion } from 'framer-motion';
@@ -39,7 +39,8 @@ import {
     RefreshCw,
     Trash2,
     Users,
-    ZoomIn, ZoomOut
+    ZoomIn, ZoomOut,
+    Link as LinkIcon
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -71,6 +72,13 @@ const TableMapOperativePage = () => {
     const createTableMutation = useCreateTable();
     const updateTableMutation = useUpdateTable();
     const deleteTableMutation = useDeleteTable();
+    const assignTablesMutation = useAssignTables();
+
+    // Fetch reservations for today for joining tables
+    const { data: rawReservations = [] } = useRestaurantReservations(restaurantId, {
+        date: new Date().toISOString().split('T')[0]
+    });
+    const pendingReservations = rawReservations.filter(r => r.status === 'pending' || r.status === 'confirmed' || r.status === 'arrived');
 
     // Cast tables to admin type
     const adminMesas: AdminTable[] = tablesData.map(table => ({
@@ -87,22 +95,37 @@ const TableMapOperativePage = () => {
         }
     }, [tablesData]);
 
+    // Polling mechanism
+    useEffect(() => {
+        if (!restaurantId || !autoRefresh) return;
+
+        const interval = setInterval(() => {
+            refetch();
+        }, 3000); // Poll every 3 seconds
+
+        return () => clearInterval(interval);
+    }, [restaurantId, autoRefresh, refetch]);
+
     const [selectedMesa, setSelectedMesa] = useState<AdminTable | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [zoom, setZoom] = useState(1);
     const [autoRefresh, setAutoRefresh] = useState(true);
     const [isEditMode, setIsEditMode] = useState(false);
+    const [isJoinMode, setIsJoinMode] = useState(false);
+    const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
+    const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+    const [selectedReservationId, setSelectedReservationId] = useState<string>('');
     const [selectedZone, setSelectedZone] = useState<TableZone>('main');
 
     // Modal de creación de mesa
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-    const [newTableNumber, setNewTableNumber] = useState('');
+    const [newTableNumber, setNewTableNumber] = useState<string | number>('');
     const [newTableCapacity, setNewTableCapacity] = useState(4);
     const [newTableShape, setNewTableShape] = useState<'round' | 'square'>('round');
     const [newTableZone, setNewTableZone] = useState<TableZone>('main');
 
     // Local state for form editing
-    const [editNumber, setEditNumber] = useState('');
+    const [editNumber, setEditNumber] = useState<string | number>('');
     const [editCapacity, setEditCapacity] = useState(4);
     const [editShape, setEditShape] = useState<'round' | 'square'>('round');
     const [editZone, setEditZone] = useState<TableZone>('main');
@@ -158,6 +181,15 @@ const TableMapOperativePage = () => {
             } else {
                 setMovingTableId(mesa.id); // Select for moving
                 toast.info("Haz click en el mapa para mover la mesa", { duration: 2000 });
+            }
+            return;
+        }
+
+        if (isJoinMode) {
+            if (selectedTableIds.includes(mesa.id)) {
+                setSelectedTableIds(prev => prev.filter(id => id !== mesa.id));
+            } else {
+                setSelectedTableIds(prev => [...prev, mesa.id]);
             }
             return;
         }
@@ -233,6 +265,24 @@ const TableMapOperativePage = () => {
         }
     };
 
+    const handleAssignTables = async () => {
+        if (!selectedReservationId || selectedTableIds.length === 0) return;
+        try {
+            await assignTablesMutation.mutateAsync({
+                reservationId: selectedReservationId,
+                tableIds: selectedTableIds
+            });
+            toast.success('Mesas unidas y asignadas exitosamente');
+            setIsAssignDialogOpen(false);
+            setIsJoinMode(false);
+            setSelectedTableIds([]);
+            setSelectedReservationId('');
+            refetch();
+        } catch (error) {
+            toast.error('Error al asignar mesas');
+        }
+    };
+
 
 
     // Abrir modal de creación de mesa
@@ -282,7 +332,7 @@ const TableMapOperativePage = () => {
         try {
             await createTableMutation.mutateAsync({
                 restaurantId,
-                number: newTableNumber,
+                number: Number(newTableNumber),
                 capacity: newTableCapacity,
                 shape: newTableShape,
                 zone: newTableZone,
@@ -319,7 +369,7 @@ const TableMapOperativePage = () => {
                 await updateTableMutation.mutateAsync({
                     tableId: selectedMesa.id,
                     updates: {
-                        number: editNumber,
+                        number: Number(editNumber),
                         capacity: editCapacity,
                         shape: editShape
                     }
@@ -402,6 +452,7 @@ const TableMapOperativePage = () => {
             for (const table of initialTables) {
                 await createTableMutation.mutateAsync({
                     ...table,
+                    number: Number(table.number),
                     restaurantId
                 });
             }
@@ -471,6 +522,31 @@ const TableMapOperativePage = () => {
                             >
                                 <RefreshCw className={cn('w-4 h-4', autoRefresh && 'animate-spin')} />
                                 Auto-refresh
+                            </Button>
+                        )}
+                        {!isEditMode && (
+                            <Button
+                                variant={isJoinMode ? 'default' : 'outline'}
+                                size="sm"
+                                onClick={() => {
+                                    setIsJoinMode(!isJoinMode);
+                                    if (isJoinMode) setSelectedTableIds([]);
+                                }}
+                                className={cn("gap-2", isJoinMode ? "bg-blue-600 hover:bg-blue-700" : "")}
+                            >
+                                <LinkIcon className="w-4 h-4" />
+                                {isJoinMode ? 'Cancelar Unión' : 'Unir Mesas'}
+                            </Button>
+                        )}
+                        {isJoinMode && selectedTableIds.length > 0 && (
+                            <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => setIsAssignDialogOpen(true)}
+                                className="gap-2 bg-blue-600 hover:bg-blue-700 ml-2"
+                            >
+                                <Check className="w-4 h-4" />
+                                Asignar ({selectedTableIds.length})
                             </Button>
                         )}
                         {isEditMode && (
@@ -617,9 +693,10 @@ const TableMapOperativePage = () => {
                                         }}
                                         className={cn(
                                             getMesaClasses(mesa.status),
-                                            isEditMode ? 'cursor-pointer' : '',
+                                            isEditMode || isJoinMode ? 'cursor-pointer' : '',
                                             "border-2 transform-gpu transition-colors",
-                                            movingTableId === mesa.id ? "ring-2 ring-primary z-50 brightness-110" : "z-10"
+                                            movingTableId === mesa.id ? "ring-2 ring-primary z-50 brightness-110" : "z-10",
+                                            selectedTableIds.includes(mesa.id) ? "ring-4 ring-blue-500 shadow-xl brightness-110" : ""
                                         )}
                                         style={{
                                             position: 'absolute',
@@ -660,7 +737,8 @@ const TableMapOperativePage = () => {
                                         </p>
                                         <p className="text-sm">Capacidad: {mesa.capacity} personas</p>
                                         {isEditMode && <p className="text-[10px] text-primary italic font-medium">✨ Arrastra para mover</p>}
-                                        {!isEditMode && mesa.currentReservation && (
+                                        {isJoinMode && <p className="text-[10px] text-blue-500 italic font-medium">Clic para seleccionar</p>}
+                                        {!isEditMode && !isJoinMode && mesa.currentReservation && (
                                             <div className="text-sm border-t pt-2 mt-2">
                                                 <div className="flex items-center gap-2 mb-1">
                                                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold">
@@ -946,6 +1024,51 @@ const TableMapOperativePage = () => {
                                     <Plus className="w-4 h-4" />
                                 )}
                                 Crear Mesa
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Dialog to assign multiple tables to a reservation */}
+                <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2">
+                                <LinkIcon className="w-5 h-5 text-primary" />
+                                Asignar {selectedTableIds.length} mesas a Reserva
+                            </DialogTitle>
+                        </DialogHeader>
+
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-2">
+                                <Label>Seleccione la Reserva</Label>
+                                <Select value={selectedReservationId} onValueChange={setSelectedReservationId}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Seleccione una reserva pendiente/confirmada" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {pendingReservations.length === 0 && (
+                                            <SelectItem value="empty" disabled>No hay reservas pendientes hoy</SelectItem>
+                                        )}
+                                        {pendingReservations.map((res: any) => (
+                                            <SelectItem key={res.id} value={res.id}>
+                                                {res.time} - {res.customerName} ({res.guestCount} pers)
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setIsAssignDialogOpen(false)}>Cancelar</Button>
+                            <Button
+                                onClick={handleAssignTables}
+                                disabled={assignTablesMutation.isPending || !selectedReservationId}
+                                className="gap-2"
+                            >
+                                {assignTablesMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
+                                Unir y Asignar
                             </Button>
                         </DialogFooter>
                     </DialogContent>

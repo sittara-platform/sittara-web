@@ -226,5 +226,75 @@ router.patch('/:id/sentar', async (req: Request, res: Response) => {
     }
 });
 
+/**
+ * PATCH /api/admin/reservas/:id/mesas
+ * Asigna una o más mesas a una reserva
+ */
+router.patch('/:id/mesas', async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+        const restaurantId = (req as any).user?.restaurantId;
+        const { tableIds } = req.body;
+
+        if (!Array.isArray(tableIds) || tableIds.length === 0) {
+            res.status(400).json({ success: false, error: 'Debe proveer al menos una mesa' });
+            return;
+        }
+
+        // Get reservation to check status
+        const { data: reservation, error: fetchError } = await supabaseAdmin
+            .from('reservations')
+            .select('status, table_ids, table_id')
+            .eq('id', id)
+            .eq('restaurant_id', restaurantId)
+            .single();
+
+        if (fetchError || !reservation) throw fetchError || new Error('Reserva no encontrada');
+
+        // Free previously assigned tables if they are not in the new list
+        const oldTableIds = reservation.table_ids || (reservation.table_id ? [reservation.table_id] : []);
+        const toFree = oldTableIds.filter((tid: string) => !tableIds.includes(tid));
+
+        if (toFree.length > 0) {
+            await supabaseAdmin
+                .from('tables')
+                .update({ status: 'available' })
+                .in('id', toFree);
+        }
+
+        // Update reservation with new tables
+        const primaryTableId = tableIds[0];
+
+        const { data, error } = await supabaseAdmin
+            .from('reservations')
+            .update({
+                table_id: primaryTableId,
+                table_ids: tableIds,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', id)
+            .eq('restaurant_id', restaurantId)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        // Update new tables status based on reservation status
+        let tableStatus = 'reserved';
+        if (reservation.status === 'arrived' || reservation.status === 'seated') {
+            tableStatus = 'occupied';
+        }
+
+        await supabaseAdmin
+            .from('tables')
+            .update({ status: tableStatus })
+            .in('id', tableIds);
+
+        res.json({ success: true, data, message: 'Mesas asignadas exitosamente' });
+    } catch (error) {
+        console.error('Assign tables error:', error);
+        res.status(500).json({ success: false, error: 'Error al asignar mesas' });
+    }
+});
 
 export default router;

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
     Calendar, Clock, Users, TrendingUp, TrendingDown, AlertCircle,
     DollarSign, Check, X, ChevronRight, Bell,
-    MoreHorizontal, Eye, Sparkles, Loader2
+    MoreHorizontal, Eye, Sparkles, Loader2, MessageSquare, Star
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import AdminLayout from '@/components/admin/AdminLayout';
 import { cn } from '@/lib/utils';
-import { useDashboardMetrics, useAISuggestions, useRestaurantReservations } from '@/hooks/useData';
+import { useDashboardMetrics, useAISuggestions, useRestaurantReservations, useReviews } from '@/hooks/useData';
 import { useRestaurantAuth, withRestaurantAuth } from '@/contexts/RestaurantAuthContext';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -32,6 +32,9 @@ const RestaurantDashboard = () => {
         date: format(new Date(), 'yyyy-MM-dd'),
         status: 'all' as any // API side should filter correctly
     });
+    const { data: reviews = [] } = useReviews(restaurantId);
+
+    const pendingReviews = reviews.filter((r: any) => !r.response).slice(0, 3);
 
     const currentTime = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
     const currentDate = new Date().toLocaleDateString('es-MX', {
@@ -279,6 +282,48 @@ const RestaurantDashboard = () => {
                                     </Button>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* Recent Reviews Widget */}
+                        <div className="bg-card rounded-xl p-6 shadow-card border">
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center gap-2">
+                                    <MessageSquare className="w-5 h-5 text-primary" />
+                                    <h2 className="text-lg font-display font-semibold">Reseñas Pendientes</h2>
+                                </div>
+                                {pendingReviews.length > 0 && (
+                                    <Badge variant="secondary" className="px-2">{pendingReviews.length}</Badge>
+                                )}
+                            </div>
+                            <div className="space-y-4">
+                                {pendingReviews.length === 0 ? (
+                                    <div className="text-center py-4 bg-muted/20 rounded-lg">
+                                        <p className="text-sm text-muted-foreground">No tienes reseñas sin responder.</p>
+                                    </div>
+                                ) : (
+                                    pendingReviews.map((review: any) => (
+                                        <div key={review.id} className="p-3 bg-muted/30 rounded-lg border border-border/50">
+                                            <div className="flex justify-between items-start mb-2">
+                                                <p className="font-medium text-sm">{review.customerName}</p>
+                                                <div className="flex text-warning">
+                                                    {[...Array(5)].map((_, i) => (
+                                                        <Star key={i} className={`w-3 h-3 ${i < review.rating ? 'fill-warning text-warning' : 'text-muted-foreground/30'}`} />
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground line-clamp-2 mb-3">"{review.comment}"</p>
+                                            <Button variant="outline" size="sm" className="w-full text-xs h-8" asChild>
+                                                <Link to="/admin/opiniones">Responder ahora</Link>
+                                            </Button>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                            {pendingReviews.length > 0 && (
+                                <Button variant="ghost" size="sm" className="w-full mt-4 text-xs" asChild>
+                                    <Link to="/admin/opiniones">Ver todas las reseñas</Link>
+                                </Button>
+                            )}
                         </div>
 
                         {/* AI Suggestions */}

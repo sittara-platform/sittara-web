@@ -92,6 +92,8 @@ export interface Reservation {
     updatedAt?: string;
     hasReview?: boolean;
     tableIds?: string[];
+    cancellationReason?: string;
+    cancelledAt?: string;
     // Populated fields
     restaurant?: Restaurant;
     user?: User;

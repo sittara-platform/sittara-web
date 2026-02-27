@@ -240,6 +240,19 @@ export const useCompleteService = () => {
     });
 };
 
+export const useAssignTables = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ reservationId, tableIds }: { reservationId: string; tableIds: string[] }) =>
+            reservationService.assignTables(reservationId, tableIds),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['reservations'] });
+            queryClient.invalidateQueries({ queryKey: ['tables'] });
+        },
+    });
+};
+
 // ============================================
 // OFFER HOOKS
 // ============================================

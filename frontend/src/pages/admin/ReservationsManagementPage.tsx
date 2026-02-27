@@ -121,14 +121,14 @@ const ReservationsManagementPage = () => {
         }
     };
 
-    const getStatusBadge = (status: string) => {
+    const getStatusBadge = (status: string, reason?: string) => {
         switch (status) {
             case 'confirmed':
                 return <Badge className="bg-success text-success-foreground">Confirmada</Badge>;
             case 'pending':
                 return <Badge className="bg-warning text-warning-foreground">Pendiente</Badge>;
             case 'cancelled':
-                return <Badge className="bg-destructive text-destructive-foreground">Cancelada</Badge>;
+                return <Badge title={reason || 'Cancelada'} className="bg-destructive text-destructive-foreground">Cancelada</Badge>;
             case 'completed':
                 return <Badge className="bg-primary text-primary-foreground">Completada</Badge>;
             case 'arrived':
@@ -363,7 +363,7 @@ const ReservationsManagementPage = () => {
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    {getStatusBadge(reservation.status)}
+                                                    {getStatusBadge(reservation.status, reservation.cancellationReason)}
                                                 </TableCell>
                                                 <TableCell>
                                                     {reservation.depositPaid ? (
@@ -507,7 +507,7 @@ const ReservationsManagementPage = () => {
                                                             <Badge variant="outline" className="mt-2 text-xs">{reservation.occasion}</Badge>
                                                         )}
                                                     </div>
-                                                    {getStatusBadge(reservation.status)}
+                                                    {getStatusBadge(reservation.status, reservation.cancellationReason)}
                                                 </div>
                                             </div>
                                         </div>
@@ -526,7 +526,7 @@ const ReservationsManagementPage = () => {
                                 <DialogHeader>
                                     <DialogTitle className="flex items-center gap-2">
                                         Reserva {selectedReservation.id.split('-')[0].toUpperCase()}
-                                        {getStatusBadge(selectedReservation.status)}
+                                        {getStatusBadge(selectedReservation.status, selectedReservation.cancellationReason)}
                                     </DialogTitle>
                                     <DialogDescription>
                                         Creada el {selectedReservation.createdAt ? format(new Date(selectedReservation.createdAt), 'PPP', { locale: es }) : 'N/A'}
@@ -569,6 +569,15 @@ const ReservationsManagementPage = () => {
                                             <p className="text-sm text-success font-medium flex items-center gap-2">
                                                 <Check className="w-4 h-4" />
                                                 Anticipo pagado: ${selectedReservation.depositAmount} MXN
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {selectedReservation.status === 'cancelled' && selectedReservation.cancellationReason && (
+                                        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 mt-4">
+                                            <p className="text-sm text-destructive font-medium flex items-center gap-2">
+                                                <AlertCircle className="w-4 h-4" />
+                                                Motivo de cancelación: {selectedReservation.cancellationReason}
                                             </p>
                                         </div>
                                     )}

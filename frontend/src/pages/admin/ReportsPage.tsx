@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, TrendingDown, Users, Calendar, DollarSign, Clock, PieChart, Loader2 } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, Users, Calendar, DollarSign, Clock, PieChart as PieChartIcon, Loader2, XCircle } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
@@ -18,6 +19,21 @@ const ReportsPage = () => {
     const { data: metrics, isLoading: isMetricsLoading } = useDashboardMetrics(restaurantId);
     const { data: offers = [], isLoading: isOffersLoading } = useRestaurantOffers(restaurantId);
     const { data: reports = [], isLoading: isReportsLoading } = useReports(period);
+
+    const { data: allReservations = [] } = useRestaurantReservations(restaurantId);
+
+    // Calculate cancellation reasons
+    const cancelledReservations = allReservations.filter((r: any) => r.status === 'cancelled');
+    const cancellationReasons = cancelledReservations.reduce((acc: Record<string, number>, res: any) => {
+        const reason = res.cancellationReason || 'Sin especificar';
+        acc[reason] = (acc[reason] || 0) + 1;
+        return acc;
+    }, {});
+
+    const cancellationData = Object.entries(cancellationReasons)
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 5); // Top 5
 
     // Use real data or empty array if loading
     const weeklyData = reports;
@@ -138,7 +154,7 @@ const ReportsPage = () => {
                         <div className="space-y-4">
                             {offers.length === 0 ? (
                                 <div className="text-center py-10 opacity-50">
-                                    <PieChart className="w-10 h-10 mx-auto mb-2" />
+                                    <PieChartIcon className="w-10 h-10 mx-auto mb-2" />
                                     <p className="text-sm">No hay datos de ofertas disponibles</p>
                                 </div>
                             ) : (
@@ -163,6 +179,32 @@ const ReportsPage = () => {
                             )}
                         </div>
                     </div>
+                </div>
+
+                {/* Cancelaciones Section */}
+                <div className="bg-card rounded-xl p-6 shadow-card border">
+                    <div className="flex items-center gap-2 mb-6">
+                        <XCircle className="w-5 h-5 text-destructive" />
+                        <h3 className="text-xl font-display font-semibold">Motivos de Cancelación Frecuentes</h3>
+                    </div>
+                    {cancellationData.length > 0 ? (
+                        <div className="h-64 w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={cancellationData} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                    <XAxis type="number" />
+                                    <YAxis dataKey="name" type="category" width={150} tick={{ fontSize: 12 }} />
+                                    <RechartsTooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '8px' }} />
+                                    <Bar dataKey="value" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} name="Cancelaciones" />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    ) : (
+                        <div className="text-center py-10 opacity-50 border-2 border-dashed rounded-lg">
+                            <XCircle className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                            <p className="text-sm">No hay cancelaciones registradas aún</p>
+                        </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
