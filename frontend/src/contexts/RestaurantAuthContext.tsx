@@ -57,6 +57,12 @@ export const RestaurantAuthProvider = ({ children }: { children: ReactNode }) =>
                                         restaurant: data.data.restaurant
                                     }));
                                 }
+                            } else if (res.status === 401) {
+                                // Token is expired or invalid, log out the user
+                                console.warn("Session expired. Logging out.");
+                                localStorage.removeItem(STORAGE_KEY);
+                                setUser(null);
+                                setRestaurant(null);
                             }
                         } catch (apiErr) {
                             console.error("Backend verification failed silently, using cached session", apiErr);

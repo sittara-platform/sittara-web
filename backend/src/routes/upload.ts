@@ -141,6 +141,53 @@ router.post('/menu-image', authenticateAdmin, upload.single('image'), async (req
 });
 
 /**
+ * POST /api/upload/temp-image
+ * Subir imagen temporal (usado durante el registro público)
+ */
+router.post('/temp-image', upload.single('image'), async (req: Request, res: Response) => {
+    try {
+        const file = req.file;
+
+        if (!file) {
+            res.status(400).json({ success: false, error: 'No se proporcionó ninguna imagen' });
+            return;
+        }
+
+        const fileExt = file.originalname.split('.').pop() || 'jpg';
+        const fileName = `temp/${uuidv4()}.${fileExt}`;
+
+        const { data, error } = await supabaseAdmin.storage
+            .from('images')
+            .upload(fileName, file.buffer, {
+                contentType: file.mimetype,
+                upsert: false
+            });
+
+        if (error) {
+            console.error('Error uploading temp image:', error);
+            res.status(500).json({ success: false, error: 'Error al subir imagen' });
+            return;
+        }
+
+        const { data: urlData } = supabaseAdmin.storage
+            .from('images')
+            .getPublicUrl(fileName);
+
+        res.json({
+            success: true,
+            data: {
+                url: urlData.publicUrl,
+                path: fileName
+            },
+            message: 'Imagen subida exitosamente'
+        });
+    } catch (error) {
+        console.error('Upload temp image error:', error);
+        res.status(500).json({ success: false, error: 'Error al procesar imagen' });
+    }
+});
+
+/**
  * POST /api/upload/restaurant-main-image
  * Subir imagen principal del restaurante
  */

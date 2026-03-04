@@ -59,32 +59,38 @@ export const ImageUpload = ({
         try {
             // Get token from restaurant session
             const sessionData = localStorage.getItem('mesafeliz_restaurant_session');
-            const session = JSON.parse(sessionData);
-            let token = session.token;
+            let token = null;
 
             if (sessionData) {
                 try {
                     const session = JSON.parse(sessionData);
-                    token = session.token;
+                    token = session?.token;
                 } catch (e) {
                     console.error('Error parsing session:', e);
                 }
             }
 
-            if (!token) {
-                throw new Error('No se encontró token de autenticación. Por favor inicia sesión de nuevo.');
-            }
-
             const formData = new FormData();
             formData.append('image', file);
 
-            const response = await fetch(`${API_BASE_URL}/upload/restaurant-main-image`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                },
-                body: formData
-            });
+            let response;
+
+            if (token) {
+                // Authenticated upload (for existing restaurants)
+                response = await fetch(`${API_BASE_URL}/upload/restaurant-main-image`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+            } else {
+                // Public temp upload (for registration)
+                response = await fetch(`${API_BASE_URL}/upload/temp-image`, {
+                    method: 'POST',
+                    body: formData
+                });
+            }
 
             const data = await response.json();
 

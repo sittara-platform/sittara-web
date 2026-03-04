@@ -196,6 +196,12 @@ router.get('/:id/tables', async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
 
+        // Fast-fail if id is invalid to avoid 500 server error
+        if (!id || id === 'undefined') {
+            res.status(400).json({ success: false, error: 'Restaurant ID is required' });
+            return;
+        }
+
         const { data: tables, error: tablesError } = await supabaseAdmin
             .from('tables')
             .select('*')

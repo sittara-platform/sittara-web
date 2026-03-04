@@ -118,6 +118,17 @@ async function apiCall<T>(
     });
 
     if (!response.ok) {
+        if (response.status === 401) {
+            // Handle token expiration globally
+            if (window.location.pathname.startsWith('/admin')) {
+                localStorage.removeItem('mesafeliz_restaurant_session');
+                window.location.href = '/admin/login';
+            } else {
+                localStorage.removeItem('mesafeliz_token');
+                window.location.href = '/login';
+            }
+        }
+
         const error = await response.json().catch(() => ({ error: 'Unknown error' }));
         throw new Error(error.error || `HTTP error! status: ${response.status}`);
     }
@@ -838,6 +849,13 @@ export const menuService = {
         return (json.data || []).map(transformMenuItem);
     },
 
+    async importFile(fileContent: string, format: string): Promise<MenuItem[]> {
+        return await apiCall('/admin/menu/import-file', {
+            method: 'POST',
+            body: JSON.stringify({ fileContent, format }),
+        });
+    },
+
     async create(item: Omit<MenuItem, 'id'>): Promise<MenuItem> {
         const session = localStorage.getItem('mesafeliz_restaurant_session');
         const token = session ? JSON.parse(session).token : null;
@@ -1261,24 +1279,10 @@ export const settingsService = {
     },
 
     async saveConfiguration(config: any): Promise<any> {
-        const session = localStorage.getItem('mesafeliz_restaurant_session');
-        const token = session ? JSON.parse(session).token : null;
-
-        const response = await fetch(`${API_BASE_URL}/admin/settings`, {
+        return await apiCall('/admin/settings', {
             method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-                ...(token && { 'Authorization': `Bearer ${token}` })
-            },
             body: JSON.stringify(config),
         });
-        const json = await response.json();
-
-        if (!json.success) {
-            throw new Error(json.error || 'Failed to save configuration');
-        }
-
-        return json.data;
     },
 };
 

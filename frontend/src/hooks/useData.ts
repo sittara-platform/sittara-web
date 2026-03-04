@@ -370,6 +370,18 @@ export const useDeleteMenuItem = () => {
     });
 };
 
+export const useImportMenuFile = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ fileContent, format }: { fileContent: string; format: string }) =>
+            menuService.importFile(fileContent, format),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['menu'] });
+        },
+    });
+};
+
 // ============================================
 // REVIEW HOOKS
 // ============================================

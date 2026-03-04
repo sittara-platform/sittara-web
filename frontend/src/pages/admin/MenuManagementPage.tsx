@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { UtensilsCrossed, Plus, Edit, Trash2, Star, Eye, EyeOff, Loader2, ExternalLink, Upload, X, ImageIcon } from 'lucide-react';
+import { UtensilsCrossed, Plus, Edit, Trash2, Star, Eye, EyeOff, Loader2, ExternalLink, Upload, X, ImageIcon, Sparkles, FileJson } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { useMenu, useUpdateMenuItem, useCreateMenuItem, useDeleteMenuItem } from '@/hooks/useData';
+import { useMenu, useUpdateMenuItem, useCreateMenuItem, useDeleteMenuItem, useImportMenuFile } from '@/hooks/useData';
 import { useRestaurantAuth } from '@/contexts/RestaurantAuthContext';
 import { MenuItem } from '@/types';
 import { toast } from '@/components/ui/use-toast';
@@ -32,6 +32,7 @@ const MenuManagementPage = () => {
     const deleteMutation = useDeleteMenuItem();
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isJsonDialogOpen, setIsJsonDialogOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
     const [activeCategory, setActiveCategory] = useState('all');
 
@@ -40,6 +41,10 @@ const MenuManagementPage = () => {
     const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // AI Import states
+    const importMutation = useImportMenuFile();
+    const importFileRef = useRef<HTMLInputElement>(null);
 
     // Form states
     const [formData, setFormData] = useState<Partial<MenuItem>>({});
@@ -204,6 +209,72 @@ const MenuManagementPage = () => {
         }
     };
 
+    // Strict JSON importer
+    const handleStrictJsonImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (file.name.split('.').pop()?.toLowerCase() !== 'json') {
+            toast({ title: 'Error', description: 'Por favor selecciona un archivo .json válido', variant: 'destructive' });
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const rawText = event.target?.result as string;
+            if (!rawText) return;
+
+            try {
+                const parsedItems = JSON.parse(rawText);
+                if (!Array.isArray(parsedItems)) {
+                    throw new Error("El archivo JSON debe contener un arreglo [...] en la raíz principal.");
+                }
+
+                setIsUploading(true);
+                let addedCount = 0;
+
+                for (const item of parsedItems) {
+                    if (!item.name || typeof item.price === 'undefined') {
+                        console.warn("Platillo omitido (falta nombre o precio):", item);
+                        continue;
+                    }
+
+                    const data = {
+                        restaurantId: restaurantId!,
+                        name: String(item.name),
+                        description: item.description ? String(item.description) : '',
+                        price: Number(item.price) || 0,
+                        category: item.category ? String(item.category) : categories[0],
+                        image: '',
+                        isHighlighted: false,
+                        isAvailable: true
+                    };
+
+                    try {
+                        await createMutation.mutateAsync(data as any);
+                        addedCount++;
+                    } catch (err) {
+                        console.error('Failed to add item', item.name, err);
+                    }
+                }
+
+                toast({ title: 'Importación Completa', description: `Se añadieron ${addedCount} platillos correctamente.` });
+                setIsJsonDialogOpen(false);
+            } catch (error: any) {
+                toast({ title: 'Error de Formato', description: error.message || 'El JSON no tiene una sintaxis válida.', variant: 'destructive' });
+            } finally {
+                setIsUploading(false);
+                if (importFileRef.current) importFileRef.current.value = '';
+            }
+        };
+
+        reader.onerror = () => {
+            toast({ title: 'Error', description: 'No se pudo leer el archivo.', variant: 'destructive' });
+        };
+
+        reader.readAsText(file);
+    };
+
     // Reset form when dialog opens
     const openDialog = (item: MenuItem | null) => {
         setEditingItem(item);
@@ -250,6 +321,17 @@ const MenuManagementPage = () => {
                                 Ver página pública
                             </a>
                         </Button>
+                        <Button variant="outline" className="gap-2" onClick={() => setIsJsonDialogOpen(true)}>
+                            <FileJson className="w-4 h-4 text-primary" />
+                            Subir JSON Estricto
+                        </Button>
+                        <input
+                            type="file"
+                            ref={importFileRef}
+                            className="hidden"
+                            accept=".json"
+                            onChange={handleStrictJsonImport}
+                        />
                         <Button onClick={() => openDialog(null)} className="gap-2">
                             <Plus className="w-4 h-4" />Nuevo platillo
                         </Button>
@@ -419,8 +501,59 @@ const MenuManagementPage = () => {
                         </form>
                     </DialogContent>
                 </Dialog>
+
+                <Dialog open={isJsonDialogOpen} onOpenChange={setIsJsonDialogOpen}>
+                    <DialogContent className="max-w-2xl">
+                        <DialogHeader>
+                            <DialogTitle>Importación Estricta de Menú (.json)</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 text-sm mt-2">
+                            <p className="text-muted-foreground">
+                                Para importar platillos masivamente, sube un archivo <code className="bg-muted px-1 py-0.5 rounded text-primary">.json</code> que contenga estrictamente un arreglo exacto de objetos con la siguiente estructura:
+                            </p>
+                            <div className="bg-black/5 dark:bg-black/40 p-4 rounded-lg overflow-x-auto border font-mono text-xs text-primary/90">
+                                <pre>{`[
+  {
+    "name": "Hamburguesa Sencilla",
+    "description": "Carne de res, lechuga, tomate y queso.",
+    "price": 120.50,
+    "category": "Platillos Principales"
+  },
+  {
+    "name": "Refresco Cola",
+    "description": "",
+    "price": 35,
+    "category": "Bebidas"
+  }
+]`}</pre>
+                            </div>
+                            <ul className="list-disc pl-5 text-muted-foreground space-y-1">
+                                <li>Debe ser un <strong className="text-foreground">arreglo de objetos</strong> <code>[]</code> como raíz principal.</li>
+                                <li><strong className="text-foreground">name</strong> y <strong className="text-foreground">price</strong> son obligatorios en cada uno de los elementos.</li>
+                                <li>Asegúrate de no usar comillas para los números de precio.</li>
+                            </ul>
+                        </div>
+                        <DialogFooter className="mt-6 flex gap-2 sm:justify-between items-center w-full">
+                            <Button variant="outline" onClick={() => setIsJsonDialogOpen(false)}>Cerrar</Button>
+                            <Button
+                                className="gap-2"
+                                onClick={() => {
+                                    if (importFileRef.current) {
+                                        importFileRef.current.value = "";
+                                        importFileRef.current.click();
+                                    }
+                                }}
+                                disabled={isUploading}
+                            >
+                                {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-4 h-4" />}
+                                {isUploading ? "Procesando..." : "Elegir Archivo JSON"}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
             </div>
-        </AdminLayout >
+        </AdminLayout>
     );
 };
 

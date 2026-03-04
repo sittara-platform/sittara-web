@@ -224,7 +224,7 @@ const Index = () => {
                   </Button>
                 </Link>
                 <Link to="/admin/login">
-                  <Button size="lg" variant="outline" className="text-lg px-8 border-white/30 text-white hover:bg-white/20">
+                  <Button size="lg" variant="outline" className="text-lg px-8 border-gray-500/30 text-gray-350 hover:bg-gray-500/20">
                     Ya tengo cuenta
                   </Button>
                 </Link>
