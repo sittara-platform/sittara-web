@@ -145,7 +145,7 @@ export function restaurantOwnerMiddleware(restaurantIdParam: string = 'restauran
         }
 
         // Check if user owns this restaurant
-        const { data: restaurant, error } = await supabase
+        const { data: restaurant, error } = await supabaseAdmin
             .from('restaurants')
             .select('id, owner_id')
             .eq('id', restaurantId)

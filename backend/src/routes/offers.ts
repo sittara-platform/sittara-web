@@ -12,14 +12,14 @@ router.get('/', async (req: Request, res: Response) => {
     try {
         const today = new Date().toISOString().split('T')[0];
 
-        const { data: offers, error } = await supabase
+        const { data: offers, error } = await supabaseAdmin
             .from('offers')
             .select(`
                 *,
                 restaurants (id, name, image_url, cuisine_type, zone)
             `)
             .eq('is_active', true)
-            .gte('valid_until', today)
+            .or(`valid_until.gte.${today},valid_until.is.null`)
             .order('created_at', { ascending: false });
 
         if (error) {
@@ -44,12 +44,12 @@ router.get('/restaurants/:restaurantId', async (req: Request, res: Response) => 
         const { restaurantId } = req.params;
         const today = new Date().toISOString().split('T')[0];
 
-        const { data: offers, error } = await supabase
+        const { data: offers, error } = await supabaseAdmin
             .from('offers')
             .select('*')
             .eq('restaurant_id', restaurantId)
             .eq('is_active', true)
-            .gte('valid_until', today)
+            .or(`valid_until.gte.${today},valid_until.is.null`)
             .order('created_at', { ascending: false });
 
         if (error) {
