@@ -1,5 +1,6 @@
 import AdminLayout from '@/components/admin/AdminLayout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +36,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRestaurantAuth, withRestaurantAuth } from '@/contexts/RestaurantAuthContext';
-import { useCompleteService, useRestaurantReservations, useUpdateReservationStatus } from '@/hooks/useData';
+import { useCompleteService, useRestaurantReservations, useUpdateReservationStatus, useCancelReservation } from '@/hooks/useData';
 import { cn } from '@/lib/utils';
 import { Reservation, ReservationStatus } from '@/types';
 import { endOfMonth, endOfWeek, format, isWithinInterval, parseISO, startOfMonth, startOfWeek } from 'date-fns';
@@ -65,6 +66,11 @@ const ReservationsManagementPage = () => {
     const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
+    // Cancel modal states
+    const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+    const [reservationToCancel, setReservationToCancel] = useState<string | null>(null);
+    const [cancelReason, setCancelReason] = useState('');
+
     // Map date filter to actual date string for API
     const getDateString = () => {
         const today = new Date();
@@ -90,6 +96,7 @@ const ReservationsManagementPage = () => {
 
     const updateStatusMutation = useUpdateReservationStatus();
     const completeServiceMutation = useCompleteService();
+    const cancelReservationMutation = useCancelReservation(); // Add the specific hook for cancellations
 
     const handleStatusUpdate = async (reservationId: string, status: ReservationStatus) => {
         try {
@@ -98,17 +105,48 @@ const ReservationsManagementPage = () => {
             // Show success notification based on action
             const messages: Record<string, string> = {
                 'confirmed': '✅ Reserva confirmada. El cliente ha sido notificado.',
-                'cancelled': '❌ Reserva cancelada exitosamente.',
                 'arrived': '🎉 Llegada registrada. ¡Bienvenido el cliente!',
                 'completed': '✓ Reserva completada.',
                 'no_show': '⚠️ Reserva marcada como no asistió.'
             };
 
-            toast.success(messages[status] || `Estado actualizado a: ${status}`);
+            if (messages[status]) {
+                toast.success(messages[status]);
+            }
         } catch (err) {
             console.error('Error updating status:', err);
             toast.error('Error al actualizar el estado de la reserva');
         }
+    };
+
+    const handleCancelReservation = async () => {
+        if (!reservationToCancel) return;
+
+        try {
+            await cancelReservationMutation.mutateAsync({
+                reservationId: reservationToCancel,
+                reason: cancelReason || 'Cancelada por el restaurante',
+                isAdmin: true
+            });
+            toast.success('❌ Reserva cancelada exitosamente.');
+            setIsCancelModalOpen(false);
+            setReservationToCancel(null);
+            setCancelReason('');
+
+            // If the detail modal was showing the cancelled reservation, let's close it 
+            if (selectedReservation?.id === reservationToCancel) {
+                setIsDetailOpen(false);
+            }
+        } catch (err) {
+            console.error('Error cancelling reservation:', err);
+            toast.error('Error al cancelar la reserva');
+        }
+    };
+
+    const promptCancel = (reservationId: string) => {
+        setReservationToCancel(reservationId);
+        setCancelReason('');
+        setIsCancelModalOpen(true);
     };
 
     const handleCompleteService = async (reservationId: string) => {
@@ -391,7 +429,7 @@ const ReservationsManagementPage = () => {
                                                                     size="icon"
                                                                     variant="ghost"
                                                                     className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                                                                    onClick={() => handleStatusUpdate(reservation.id, 'cancelled')}
+                                                                    onClick={() => promptCancel(reservation.id)}
                                                                     title="Rechazar Reserva"
                                                                 >
                                                                     <X className="w-4 h-4" />
@@ -443,7 +481,7 @@ const ReservationsManagementPage = () => {
                                                                 {reservation.status !== 'cancelled' && (
                                                                     <DropdownMenuItem
                                                                         className="gap-2 text-destructive focus:text-destructive"
-                                                                        onClick={() => handleStatusUpdate(reservation.id, 'cancelled')}
+                                                                        onClick={() => promptCancel(reservation.id)}
                                                                     >
                                                                         <X className="w-4 h-4" />
                                                                         Cancelar reserva
@@ -576,8 +614,8 @@ const ReservationsManagementPage = () => {
                                     {selectedReservation.status === 'cancelled' && selectedReservation.cancellationReason && (
                                         <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 mt-4">
                                             <p className="text-sm text-destructive font-medium flex items-center gap-2">
-                                                <AlertCircle className="w-4 h-4" />
-                                                Motivo de cancelación: {selectedReservation.cancellationReason}
+                                                <AlertCircle className="w-4 h-4 mt-0.5 self-start shrink-0" />
+                                                <span className="leading-tight">Motivo de cancelación: {selectedReservation.cancellationReason}</span>
                                             </p>
                                         </div>
                                     )}
@@ -610,6 +648,44 @@ const ReservationsManagementPage = () => {
                         )}
                     </DialogContent>
                 </Dialog>
+
+                {/* Cancel Reservation Modal */}
+                <Dialog open={isCancelModalOpen} onOpenChange={setIsCancelModalOpen}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Cancelar Reservación</DialogTitle>
+                            <DialogDescription>
+                                Estás a punto de cancelar esta reserva. Por favor, indica un motivo (opcional pero recomendado para tus reportes).
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4 py-2">
+                            <div className="space-y-2">
+                                <Label htmlFor="reason">Motivo de cancelación</Label>
+                                <textarea
+                                    id="reason"
+                                    className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                    placeholder="Ej. El cliente llamó para cancelar, Falta de disponibilidad..."
+                                    value={cancelReason}
+                                    onChange={(e) => setCancelReason(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setIsCancelModalOpen(false)} disabled={cancelReservationMutation.isPending}>
+                                Volver
+                            </Button>
+                            <Button
+                                variant="destructive"
+                                onClick={handleCancelReservation}
+                                disabled={cancelReservationMutation.isPending}
+                            >
+                                {cancelReservationMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                                Confirmar Cancelación
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+
             </div>
         </AdminLayout>
     );

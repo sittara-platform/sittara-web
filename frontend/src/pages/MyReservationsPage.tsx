@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import RatingModal from '@/components/rating/RatingModal';
@@ -29,6 +30,7 @@ const MyReservationsPage = () => {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [qrDialogOpen, setQrDialogOpen] = useState(false);
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [ratingReservation, setRatingReservation] = useState<Reservation | null>(null);
   const createReview = useCreateReview();
@@ -57,6 +59,7 @@ const MyReservationsPage = () => {
 
   const handleCancelClick = (reservation: Reservation) => {
     setSelectedReservation(reservation);
+    setCancelReason('');
     setCancelDialogOpen(true);
   };
 
@@ -68,7 +71,10 @@ const MyReservationsPage = () => {
   const handleConfirmCancel = async () => {
     if (!selectedReservation) return;
     try {
-      await cancelReservation.mutateAsync({ reservationId: selectedReservation.id });
+      await cancelReservation.mutateAsync({
+        reservationId: selectedReservation.id,
+        reason: cancelReason || 'Cancelada por el cliente'
+      });
       toast.success('Reserva cancelada exitosamente');
       refetch();
     } catch {
@@ -76,6 +82,7 @@ const MyReservationsPage = () => {
     }
     setCancelDialogOpen(false);
     setSelectedReservation(null);
+    setCancelReason('');
   };
 
   const handleRateClick = (reservation: Reservation) => {
@@ -433,13 +440,25 @@ const MyReservationsPage = () => {
           </DialogHeader>
           <p className="text-muted-foreground text-sm">Esta acción no se puede deshacer.</p>
           {selectedReservation && (
-            <div className="p-3 bg-muted rounded-lg text-sm">
+            <div className="p-3 bg-muted rounded-lg text-sm mb-2">
               <p className="font-medium">Código: {selectedReservation.qrCode?.slice(-8) || selectedReservation.id.slice(0, 8).toUpperCase()}</p>
               <p className="text-muted-foreground">
                 {new Date(selectedReservation.date + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })} - {selectedReservation.time?.substring(0, 5)}
               </p>
             </div>
           )}
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="reason">Motivo de cancelación (opcional)</Label>
+              <textarea
+                id="reason"
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="Ej. Cambio de planes, indisposición..."
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+              />
+            </div>
+          </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setCancelDialogOpen(false)}>No, mantener</Button>
             <Button variant="destructive" onClick={handleConfirmCancel} disabled={cancelReservation.isPending}>

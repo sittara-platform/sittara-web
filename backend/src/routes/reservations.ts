@@ -491,6 +491,10 @@ router.post('/:id/cancel',
     authMiddleware,
     auditMiddleware({ action: 'cancel_reservation', entityType: 'reservation' }),
     async (req: Request, res: Response) => {
+        console.log(`[CANCEL CATCH] POST /api/reservations/${req.params.id}/cancel`);
+        console.log(`[CANCEL CATCH] Headers:`, req.headers.authorization ? 'Has Auth' : 'No Auth');
+        console.log(`[CANCEL CATCH] User Context:`, req.user ? { id: req.user.id, role: req.user.role } : 'No User');
+
         try {
             const { id } = req.params;
             const { reason } = req.body;
@@ -511,22 +515,18 @@ router.post('/:id/cancel',
             }
 
             // Check if user owns this reservation
-            if (reservation.user_id !== req.user!.id &&
-                req.user!.role !== 'restaurant_admin' &&
-                req.user!.role !== 'super_admin') {
+            console.log("CANCEL DEBUG:", {
+                reqUserId: req.user?.id,
+                resUserId: reservation.user_id,
+                role: req.user?.role
+            });
+            const isOwner = reservation.user_id === req.user?.id;
+            const isSuperAdmin = req.user?.role === 'super_admin';
+
+            if (!isOwner && !isSuperAdmin) {
                 res.status(403).json({
                     success: false,
                     error: 'You do not have permission to cancel this reservation',
-                });
-                return;
-            }
-
-            // IMPORTANT: Security Validation for Admin Context
-            const userRestaurantId = (req as any).user?.restaurantId;
-            if (req.user!.role === 'restaurant_admin' && reservation.restaurant_id !== userRestaurantId) {
-                res.status(403).json({
-                    success: false,
-                    error: 'You do not have permission to cancel this reservation (wrong restaurant context)',
                 });
                 return;
             }

@@ -102,7 +102,7 @@ const TableMap = ({ tables, selectedTableId, onTableSelect, isLoading }: TableMa
       <div className="relative bg-muted/10 rounded-xl border overflow-hidden h-[400px] w-full flex items-center justify-center">
         <div className="overflow-auto w-full h-full flex items-center justify-center p-8 bg-grid-pattern">
           <motion.div
-            className="relative bg-white shadow-xl rounded-lg border"
+            className="relative bg-slate-100 dark:bg-slate-900 shadow-xl rounded-lg border"
             style={{
               width: mapWidth,
               height: mapHeight,

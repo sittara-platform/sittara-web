@@ -207,8 +207,8 @@ export const useCancelReservation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ reservationId, reason }: { reservationId: string; reason?: string }) =>
-            reservationService.cancel(reservationId, reason),
+        mutationFn: ({ reservationId, reason, isAdmin }: { reservationId: string; reason?: string; isAdmin?: boolean }) =>
+            reservationService.cancel(reservationId, reason, isAdmin),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
             queryClient.invalidateQueries({ queryKey: ['tables'] });

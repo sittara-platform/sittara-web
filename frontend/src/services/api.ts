@@ -111,7 +111,7 @@ async function apiCall<T>(
         ...restOptions,
         headers: {
             'Content-Type': 'application/json',
-            ...(token && { 'Authorization': `Bearer ${token}` }),
+            ...(token && !customHeaders?.['Authorization'] && { 'Authorization': `Bearer ${token}` }),
             ...(activeRestaurantId && { 'X-Restaurant-Id': activeRestaurantId }),
             ...(customHeaders as Record<string, string>),
         },
@@ -243,6 +243,8 @@ function transformReservation(data: any): Reservation {
         qrCode: data.qr_code,
         createdAt: data.created_at,
         hasReview: data.has_review || false,
+        cancellationReason: data.cancellation_reason,
+        cancelledAt: data.cancelled_at,
         // Primary table for backward compatibility
         table: tables[0],
         tables: tables,
@@ -594,10 +596,40 @@ export const reservationService = {
         return transformReservation(data);
     },
 
-    async cancel(reservationId: string, reason?: string): Promise<void> {
+    async cancel(reservationId: string, reason?: string, isAdmin?: boolean): Promise<void> {
+        let adminToken = localStorage.getItem('sittara_admin_token');
+
+        // If not super admin, check if restaurant admin
+        if (!adminToken) {
+            const session = localStorage.getItem('mesafeliz_restaurant_session');
+            if (session) {
+                try {
+                    adminToken = JSON.parse(session).token;
+                } catch (e) {
+                    console.error('Error parsing restaurant session:', e);
+                }
+            }
+        }
+
+        if (isAdmin && adminToken) {
+            await apiCall<void>(`/admin/reservas/${reservationId}/cancelar`, {
+                method: 'PATCH',
+                body: JSON.stringify({ reason }),
+                headers: {
+                    'Authorization': `Bearer ${adminToken}`
+                }
+            });
+            return;
+        }
+
+        const userToken = localStorage.getItem('mesafeliz_token');
+
         await apiCall<void>(`/reservations/${reservationId}/cancel`, {
             method: 'POST',
             body: JSON.stringify({ reason }),
+            headers: userToken ? {
+                'Authorization': `Bearer ${userToken}`
+            } : undefined
         });
     },
 

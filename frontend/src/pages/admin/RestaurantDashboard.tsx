@@ -325,61 +325,9 @@ const RestaurantDashboard = () => {
                                 </Button>
                             )}
                         </div>
-
-                        {/* AI Suggestions */}
-                        <div className="bg-gradient-to-br from-primary/10 to-secondary/10 rounded-xl p-6 border border-primary/20">
-                            <div className="flex items-center gap-2 mb-4">
-                                <Sparkles className="w-5 h-5 text-primary" />
-                                <h2 className="text-lg font-display font-semibold">Sugerencias IA</h2>
-                            </div>
-                            <div className="space-y-3">
-                                {suggestions.slice(0, 2).map((suggestion, index) => (
-                                    <div key={index} className="flex gap-2">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0" />
-                                        <p className="text-sm text-balance">
-                                            {typeof suggestion === 'string' ? suggestion : suggestion.content}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                            <Button variant="ghost" size="sm" className="mt-4 w-full text-xs" asChild>
-                                <Link to="/admin/configuracion">Optimizar restaurante</Link>
-                            </Button>
-                        </div>
                     </div>
                 </div>
 
-                {/* Quick Stats Row */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-success/10 rounded-xl p-4 text-center border border-success/20">
-                        <Check className="w-5 h-5 text-success mx-auto mb-2" />
-                        <p className="text-2xl font-bold text-success">
-                            {stats.todayStats?.confirmed || 0}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Confirmadas</p>
-                    </div>
-                    <div className="bg-warning/10 rounded-xl p-4 text-center border border-warning/20">
-                        <Clock className="w-5 h-5 text-warning mx-auto mb-2" />
-                        <p className="text-2xl font-bold text-warning">
-                            {stats.todayStats?.pending || 0}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Pendientes</p>
-                    </div>
-                    <div className="bg-destructive/10 rounded-xl p-4 text-center border border-destructive/20">
-                        <X className="w-5 h-5 text-destructive mx-auto mb-2" />
-                        <p className="text-2xl font-bold text-destructive">
-                            {stats.todayStats?.cancelled || 0}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Canceladas</p>
-                    </div>
-                    <div className="bg-muted/50 rounded-xl p-4 text-center border">
-                        <TrendingDown className="w-5 h-5 text-muted-foreground mx-auto mb-2" />
-                        <p className="text-2xl font-bold">
-                            {stats.todayStats?.no_show || 0}
-                        </p>
-                        <p className="text-xs text-muted-foreground">No-shows</p>
-                    </div>
-                </div>
             </div>
         </AdminLayout>
     );
