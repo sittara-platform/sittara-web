@@ -123,6 +123,20 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             });
         }
 
+        try {
+            const { NotificationService } = await import('../services/notifications.js');
+            const { data: restaurantData } = await supabaseAdmin.from('restaurants').select('name').eq('id', restaurantId).single();
+            await NotificationService.createNotification({
+                userId,
+                type: 'reservation_created',
+                title: 'Reserva Recibida',
+                message: `Tu solicitud de reserva en ${restaurantData?.name || 'el restaurante'} ha sido registrada.`,
+                data: { reservationId: reservation.id }
+            });
+        } catch (notifError) {
+            console.error('[NotificationService] Error on create reservation notif:', notifError);
+        }
+
         // TODO: Send notification to restaurant
 
         res.status(201).json({
@@ -444,11 +458,22 @@ router.patch('/:id/status', authMiddleware, async (req: Request, res: Response) 
         }
 
         // ==========================================
-        // SEND PUSH NOTIFICATION (Fail-Safe)
+        // SEND NOTIFICATION & PUSH
         // ==========================================
         if (status === 'confirmed' && reservation.user_id) {
             try {
-                // Get user's push token
+                const { NotificationService } = await import('../services/notifications.js');
+                const { data: restaurantData } = await supabaseAdmin.from('restaurants').select('name').eq('id', reservation.restaurant_id).single();
+                
+                await NotificationService.createNotification({
+                    userId: reservation.user_id,
+                    type: 'reservation_confirmed',
+                    title: '¡Reserva Confirmada!',
+                    message: `Tu reserva en ${restaurantData?.name || 'el restaurante'} ha sido aceptada. ¡Te esperamos!`,
+                    data: { reservationId: reservation.id }
+                });
+
+                // Get user's EXPO push token
                 const { data: userData } = await supabaseAdmin
                     .from('users')
                     .select('push_token')
@@ -462,10 +487,9 @@ router.patch('/:id/status', authMiddleware, async (req: Request, res: Response) 
                         '¡Reserva Confirmada!',
                         'El restaurante ha aceptado tu reservación. ¡Te esperamos!'
                     );
-                    console.log(`[Push] Envió notificación de confirmación a ${reservation.user_id}`);
                 }
             } catch (pushError) {
-                console.error('[Push] Fallo silencioso al enviar notificación:', pushError);
+                console.error('[Push/Notification] Fallo silencioso al enviar notificación:', pushError);
             }
         }
 
@@ -677,6 +701,20 @@ router.post('/:id/arrive', authMiddleware, async (req: Request, res: Response) =
             .from('tables')
             .update({ status: 'occupied' })
             .eq('id', updatedReservation.table_id);
+
+        try {
+            const { NotificationService } = await import('../services/notifications.js');
+            const { data: restaurantData } = await supabaseAdmin.from('restaurants').select('name').eq('id', reservation.restaurant_id).single();
+            await NotificationService.createNotification({
+                userId: updatedReservation.user_id,
+                type: 'system',
+                title: '¡Bienvenido!',
+                message: `Has hecho check-in en ${restaurantData?.name || 'el restaurante'}. ¡Disfruta tu estancia!`,
+                data: { reservationId: updatedReservation.id }
+            });
+        } catch (notifError) {
+            console.error('[NotificationService] Error on arrive notif:', notifError);
+        }
 
         res.json({
             success: true,
@@ -1003,7 +1041,7 @@ router.post('/verify-qr', authMiddleware, async (req: Request, res: Response) =>
             reservation = byId;
         }
 
-        // 3. Fallback: Try searching for qr_code contained in ID (for older records)
+        // 3. Fallback: Try searching just by qr_code partial match
         if (!reservation) {
             const { data: byPartial } = await supabaseAdmin
                 .from('reservations')
@@ -1013,10 +1051,34 @@ router.post('/verify-qr', authMiddleware, async (req: Request, res: Response) =>
                     tables (id, number, name)
                 `)
                 .eq('restaurant_id', restaurantId)
-                .ilike('id', `${qrCode}%`)
+                .ilike('qr_code', `%${qrCode}%`)
                 .maybeSingle();
 
             reservation = byPartial;
+        }
+
+        // 4. Fallback: If still not found, it might be a partial UUID. Fetch IDs and match in memory
+        if (!reservation) {
+            const { data: allRes } = await supabaseAdmin
+                .from('reservations')
+                .select('id')
+                .eq('restaurant_id', restaurantId);
+            
+            if (allRes) {
+                const matchedId = allRes.find(r => r.id.toUpperCase().includes(qrCode.toUpperCase()));
+                if (matchedId) {
+                    const { data: byPartialId } = await supabaseAdmin
+                        .from('reservations')
+                        .select(`
+                            *,
+                            users (id, name, email, phone, avatar_url),
+                            tables (id, number, name)
+                        `)
+                        .eq('id', matchedId.id)
+                        .single();
+                    reservation = byPartialId;
+                }
+            }
         }
 
         if (!reservation) {

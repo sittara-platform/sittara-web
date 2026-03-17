@@ -4,6 +4,7 @@ import { User } from '@/types';
 
 interface AuthContextType {
     user: User | null;
+    token: string | null;
     isAuthenticated: boolean;
     isLoading: boolean;
     login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
@@ -19,17 +20,21 @@ const TOKEN_KEY = 'mesafeliz_token';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
+    const [token, setToken] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     // Check for existing session on mount
     useEffect(() => {
         const savedUser = localStorage.getItem(STORAGE_KEY);
-        if (savedUser) {
+        const savedToken = localStorage.getItem(TOKEN_KEY);
+        if (savedUser && savedToken) {
             try {
                 setUser(JSON.parse(savedUser));
+                setToken(savedToken);
             } catch (e) {
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(TOKEN_KEY);
+                setToken(null);
             }
         }
         setIsLoading(false);
@@ -40,10 +45,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             const result = await authService.loginCustomer(email, password);
             if (result) {
-                const { user, token } = result;
+                const { user, token: newToken } = result;
                 setUser(user);
+                setToken(newToken);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-                localStorage.setItem(TOKEN_KEY, token);
+                localStorage.setItem(TOKEN_KEY, newToken);
                 return { success: true };
             }
             return { success: false, error: 'Credenciales inválidas' };
@@ -66,10 +72,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const data = await response.json();
 
             if (data.success) {
-                const { user, token } = data.data;
+                const { user, token: newToken } = data.data;
                 setUser(user);
+                setToken(newToken);
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-                localStorage.setItem(TOKEN_KEY, token);
+                localStorage.setItem(TOKEN_KEY, newToken);
                 return { success: true };
             }
             return { success: false, error: data.error || 'Error al registrar' };
@@ -83,6 +90,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const logout = () => {
         setUser(null);
+        setToken(null);
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(TOKEN_KEY);
     };
@@ -98,6 +106,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return (
         <AuthContext.Provider value={{
             user,
+            token,
             isAuthenticated: !!user,
             isLoading,
             login,

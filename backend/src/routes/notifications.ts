@@ -1,8 +1,54 @@
 import { Router, Request, Response } from 'express';
 import { supabase, supabaseAdmin } from '../config/supabase.js';
 import { authMiddleware } from '../middleware/auth.js';
+import webpush from 'web-push';
 
 const router = Router();
+
+// Configurar Web Push
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+    webpush.setVapidDetails(
+        'mailto:soporte@sittara.com',
+        VAPID_PUBLIC_KEY,
+        VAPID_PRIVATE_KEY
+    );
+}
+
+/**
+ * POST /api/notifications/subscribe
+ * Guarda la suscripción de Web Push para el usuario actual
+ */
+router.post('/subscribe', authMiddleware, async (req: Request, res: Response) => {
+    try {
+        const subscription = req.body;
+
+        if (!subscription || !subscription.endpoint) {
+            res.status(400).json({ success: false, error: 'Suscripción inválida' });
+            return;
+        }
+
+        // Se requiere que se agregue la columna web_push_sub (JSONB) en la tabla users
+        const { data, error } = await supabaseAdmin
+            .from('users')
+            .update({ web_push_sub: subscription })
+            .eq('id', req.user!.id)
+            .select()
+            .single();
+
+        if (error) {
+            console.error('Error saving push subscription:', error);
+            res.status(500).json({ success: false, error: 'Error guardando la suscripción' });
+            return;
+        }
+
+        res.status(200).json({ success: true, message: 'Suscripción guardada correctamente' });
+    } catch (error) {
+        console.error('Subscription error:', error);
+        res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+});
 
 /**
  * GET /api/notifications

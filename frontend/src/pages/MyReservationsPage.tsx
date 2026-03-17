@@ -245,7 +245,7 @@ const MyReservationsPage = () => {
               </div>
               <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
                 <QrCode className="h-4 w-4 text-muted-foreground" />
-                <span className="font-mono text-xs">{reservation.qrCode?.slice(-6) || reservation.id.slice(0, 6).toUpperCase()}</span>
+                <span className="font-mono text-xs">{reservation.qrCode?.slice(-8) || reservation.id.slice(0, 8).toUpperCase()}</span>
               </div>
             </div>
 

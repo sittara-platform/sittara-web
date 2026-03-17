@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { NotificationCenter } from '@/components/NotificationCenter';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -29,6 +31,14 @@ const Header = () => {
     }
     return false;
   });
+
+  const { isSupported, subscribeToPush, isSubscribed } = usePushNotifications();
+
+  useEffect(() => {
+    if (isAuthenticated && isSupported && !isSubscribed) {
+      subscribeToPush();
+    }
+  }, [isAuthenticated, isSupported, subscribeToPush, isSubscribed]);
 
   useEffect(() => {
     if (isDarkMode) {
@@ -100,6 +110,8 @@ const Header = () => {
             <Button variant={isHome ? 'outline' : 'ghost'} size="icon" className={isHome ? 'border-primary/50 text-white hover:bg-primary/20 hover:text-white' : ''}>
               <Search className="h-5 w-5" />
             </Button>
+
+            {isAuthenticated && user && <NotificationCenter />}
 
             {isAuthenticated && user ? (
               <DropdownMenu>
