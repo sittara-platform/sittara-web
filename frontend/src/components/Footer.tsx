@@ -13,8 +13,8 @@ const Footer = () => {
               <span className="font-display text-xl font-semibold">Sittara</span>
             </div>
             <p className="text-primary-foreground/105 mb-4 max-w-md">
-              La mejor experiencia para reservar tu mesa en los restaurantes más exclusivos de Mérida, Yucatán.
-            </p>
+              La mejor experiencia para reservar tu mesa para la ocuasión en los restaurantes de Mérida, Yucatán.
+            </p>|
             <div className="flex gap-4">
               <a href="#" className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors">
                 <Instagram className="h-5 w-5" />

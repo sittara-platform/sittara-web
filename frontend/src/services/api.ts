@@ -829,35 +829,32 @@ export const timeSlotService = {
             return generateTimeSlots(
                 settings.depositAmount || 200,
                 settings.depositRequired || false,
-                settings.depositHours || ['19:00', '19:30', '20:00', '20:30', '21:00']
+                Array.isArray(settings.depositHours) ? settings.depositHours : []
             );
         } catch (error) {
             console.error('Error fetching time slots:', error);
-            return generateTimeSlots(200, false, ['19:00', '19:30', '20:00', '20:30', '21:00']);
+            return generateTimeSlots(200, false, []);
         }
     },
 };
 
 function generateTimeSlots(depositAmount: number, depositRequired: boolean, depositHours: string[]): TimeSlot[] {
+    const safeDepositHours = Array.isArray(depositHours) ? depositHours : [];
     const slots: TimeSlot[] = [];
     for (let hour = 12; hour <= 22; hour++) {
         const time = `${hour}:00`;
 
-        // Check if this hour is in depositHours - deposit is required if time is listed
-        // Changed: now we check depositHours directly, not the depositRequired flag
-        const isDepositHour = depositHours.length > 0 && depositHours.some(dh =>
+        // Check if this hour is in depositHours AND deposits are enabled
+        const isDepositHour = depositRequired && safeDepositHours.length > 0 && safeDepositHours.some(dh =>
             dh.startsWith(`${hour}:`) || dh === time
         );
-
-        // Deposit is required if: there are deposit hours AND this is one of them
-        const requiresDeposit = isDepositHour;
 
         slots.push({
             time,
             available: true,
-            isPeak: hour >= 19 && hour <= 21,
-            requiresDeposit,
-            depositAmount: requiresDeposit ? depositAmount : undefined,
+            isPeak: isDepositHour,
+            requiresDeposit: isDepositHour,
+            depositAmount: isDepositHour ? depositAmount : undefined,
         });
     }
     return slots;

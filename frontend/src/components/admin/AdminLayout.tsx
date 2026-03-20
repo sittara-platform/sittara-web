@@ -282,7 +282,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                     <Button variant="ghost" size="icon" className="relative">
                                         <Bell className="w-5 h-5" />
                                         {unreadCount > 0 && (
-                                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full" />
+                                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full animate-pulse" />
                                         )}
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -290,24 +290,56 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
                                     <div className="p-3 border-b flex items-center justify-between">
                                         <h3 className="font-semibold">Notificaciones</h3>
                                         {unreadCount > 0 && (
-                                            <Badge variant="secondary" className="text-xs">
-                                                {unreadCount} nuevas
-                                            </Badge>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-auto p-1 text-xs text-primary"
+                                                onClick={async () => {
+                                                    try {
+                                                        const session = localStorage.getItem('mesafeliz_restaurant_session');
+                                                        const token = session ? JSON.parse(session).token : null;
+                                                        if (token) {
+                                                            await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3001/api'}/notifications/read-all`, {
+                                                                method: 'PATCH',
+                                                                headers: { Authorization: `Bearer ${token}` }
+                                                            });
+                                                            refetchNotifications();
+                                                        }
+                                                    } catch (e) { console.error(e); }
+                                                }}
+                                            >
+                                                Marcar leídas
+                                            </Button>
                                         )}
                                     </div>
                                     <div className="max-h-[300px] overflow-y-auto">
-                                        {notifications.map((notif) => (
-                                            <div key={notif.id} className="px-4 py-3 hover:bg-muted/50 transition-colors border-b last:border-0 relative group">
+                                        {notifications.length > 0 ? notifications.map((notif: any) => (
+                                            <div
+                                                key={notif.id}
+                                                className="px-4 py-3 hover:bg-muted/50 transition-colors border-b last:border-0 relative group cursor-pointer"
+                                                onClick={() => {
+                                                    if (!notif.is_read) {
+                                                        markAsRead(notif.id, { onSuccess: () => refetchNotifications() });
+                                                    }
+                                                }}
+                                            >
                                                 <div className="flex gap-3">
-                                                    <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${notif.unread ? 'bg-primary' : 'bg-transparent'}`} />
+                                                    <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${!notif.is_read ? 'bg-primary' : 'bg-transparent'}`} />
                                                     <div className="flex-1 space-y-1">
                                                         <p className="text-sm font-medium leading-none">{notif.title}</p>
                                                         <p className="text-xs text-muted-foreground line-clamp-2">{notif.message}</p>
-                                                        <p className="text-[10px] text-muted-foreground/80">{notif.time}</p>
+                                                        <p className="text-[10px] text-muted-foreground/80">
+                                                            {notif.created_at ? formatDistanceToNow(new Date(notif.created_at), { addSuffix: true, locale: es }) : ''}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             </div>
-                                        ))}
+                                        )) : (
+                                            <div className="flex flex-col items-center justify-center p-6 text-center">
+                                                <Bell className="w-8 h-8 text-muted-foreground/30 mb-2" />
+                                                <p className="text-sm text-muted-foreground">No hay notificaciones</p>
+                                            </div>
+                                        )}
                                     </div>
                                 </DropdownMenuContent>
                             </DropdownMenu>

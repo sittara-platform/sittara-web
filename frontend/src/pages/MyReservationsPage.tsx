@@ -184,7 +184,7 @@ const MyReservationsPage = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         className={cn(
-          "bg-white rounded-xl border shadow-sm overflow-hidden transition-all",
+          "bg-card rounded-xl border shadow-sm overflow-hidden transition-all",
           isToday ? "border-primary ring-1 ring-primary/20" : "border-border",
           !isPast && "hover:shadow-md"
         )}
@@ -206,9 +206,9 @@ const MyReservationsPage = () => {
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
                 <Link to={`/restaurante/${restaurant.id}`} className="hover:text-primary transition-colors">
-                  <h3 className="font-semibold text-lg">{restaurant.name}</h3>
+                  <h3 className="font-semibold text-lg text-gray-500">{restaurant.name}</h3>
                 </Link>
-                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <p className="text-sm text-gray-500 flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" />
                   {restaurant.zone}
                 </p>
@@ -217,7 +217,7 @@ const MyReservationsPage = () => {
                 {timeUntil && (
                   <span className={cn(
                     "text-xs px-2 py-1 rounded-full",
-                    timeUntil.urgent ? "bg-primary/10 text-primary font-medium" : "bg-muted text-muted-foreground"
+                    timeUntil.urgent ? "bg-primary/10 text-primary font-medium" : "bg-muted text-gray-500"
                   )}>
                     <Timer className="h-3 w-3 inline mr-1" />
                     {timeUntil.text}
@@ -232,20 +232,20 @@ const MyReservationsPage = () => {
             {/* Details */}
             <div className="grid grid-cols-4 gap-2 text-sm mb-3">
               <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{isToday ? 'Hoy' : new Date(reservation.date + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</span>
+                <Calendar className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-500">{isToday ? 'Hoy' : new Date(reservation.date + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</span>
               </div>
               <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{reservation.time.substring(0, 5)}</span>
+                <Clock className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-500">{reservation.time.substring(0, 5)}</span>
               </div>
               <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                <span className="font-medium">{reservation.guestCount || reservation.guests}</span>
+                <Users className="h-4 w-4 text-gray-500" />
+                <span className="font-medium text-gray-500">{reservation.guestCount || reservation.guests}</span>
               </div>
               <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-                <QrCode className="h-4 w-4 text-muted-foreground" />
-                <span className="font-mono text-xs">{reservation.qrCode?.slice(-8) || reservation.id.slice(0, 8).toUpperCase()}</span>
+                <QrCode className="h-4 w-4 text-gray-500" />
+                <span className="font-mono text-xs text-gray-500">{reservation.qrCode?.slice(-8) || reservation.id.slice(0, 8).toUpperCase()}</span>
               </div>
             </div>
 

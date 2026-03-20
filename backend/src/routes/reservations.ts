@@ -137,7 +137,27 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             console.error('[NotificationService] Error on create reservation notif:', notifError);
         }
 
-        // TODO: Send notification to restaurant
+        // Send notification to restaurant owner
+        try {
+            const { NotificationService } = await import('../services/notifications.js');
+            const { data: restaurantData } = await supabaseAdmin
+                .from('restaurants')
+                .select('owner_id, name')
+                .eq('id', restaurantId)
+                .single();
+
+            if (restaurantData?.owner_id) {
+                await NotificationService.createNotification({
+                    userId: restaurantData.owner_id,
+                    type: 'reservation_created',
+                    title: 'Nueva Reserva',
+                    message: `Tienes una nueva solicitud de reserva para el ${date} a las ${time} (${guestCount} personas).`,
+                    data: { reservationId: reservation.id }
+                });
+            }
+        } catch (notifError) {
+            console.error('[NotificationService] Error notifying restaurant owner:', notifError);
+        }
 
         res.status(201).json({
             success: true,
@@ -464,7 +484,7 @@ router.patch('/:id/status', authMiddleware, async (req: Request, res: Response) 
             try {
                 const { NotificationService } = await import('../services/notifications.js');
                 const { data: restaurantData } = await supabaseAdmin.from('restaurants').select('name').eq('id', reservation.restaurant_id).single();
-                
+
                 await NotificationService.createNotification({
                     userId: reservation.user_id,
                     type: 'reservation_confirmed',
@@ -1063,7 +1083,7 @@ router.post('/verify-qr', authMiddleware, async (req: Request, res: Response) =>
                 .from('reservations')
                 .select('id')
                 .eq('restaurant_id', restaurantId);
-            
+
             if (allRes) {
                 const matchedId = allRes.find(r => r.id.toUpperCase().includes(qrCode.toUpperCase()));
                 if (matchedId) {

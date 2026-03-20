@@ -90,7 +90,12 @@ const RestaurantSettingsPage = () => {
                         maxPartySize: data.maxGuestsPerReservation?.toString() || data.maxPartySize?.toString() || prev.maxPartySize,
                         requireDeposit: data.depositRequired ?? prev.requireDeposit,
                         depositAmount: data.depositAmount?.toString() || prev.depositAmount,
-                        depositHours: data.depositHours || prev.depositHours,
+                        depositHours: (() => {
+                            const raw = data.depositHours;
+                            if (Array.isArray(raw)) return raw;
+                            if (typeof raw === 'string') { try { const parsed = JSON.parse(raw); return Array.isArray(parsed) ? parsed : prev.depositHours; } catch { return prev.depositHours; } }
+                            return prev.depositHours;
+                        })(),
                         reservationBuffer: data.reservationDuration?.toString() || prev.reservationBuffer,
                     }));
                 }
@@ -356,7 +361,7 @@ const RestaurantSettingsPage = () => {
                             </div>
 
                             {formState.requireDeposit && (
-                                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-6 pt-4 border-t border-dashed">
+                                <div className="space-y-6 pt-4 border-t border-dashed animate-in fade-in-50 duration-300">
                                     <div className="space-y-2">
                                         <Label className="text-xs uppercase tracking-widest font-bold">Monto por persona (MXN)</Label>
                                         <div className="relative">
@@ -378,7 +383,7 @@ const RestaurantSettingsPage = () => {
                                                     onClick={() => toggleDepositHour(t)}
                                                     className={cn(
                                                         "h-8 px-3 rounded-full text-sm font-medium transition-colors border",
-                                                        formState.depositHours.includes(t)
+                                                        (Array.isArray(formState.depositHours) ? formState.depositHours : []).includes(t)
                                                             ? "bg-primary text-primary-foreground border-primary"
                                                             : "bg-background text-muted-foreground border-border hover:border-primary/50"
                                                     )}
@@ -388,7 +393,7 @@ const RestaurantSettingsPage = () => {
                                             ))}
                                         </div>
                                     </div>
-                                </motion.div>
+                                </div>
                             )}
                         </div>
                     </TabsContent>

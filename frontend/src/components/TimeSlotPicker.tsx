@@ -10,6 +10,8 @@ interface TimeSlotPickerProps {
 }
 
 const TimeSlotPicker = ({ timeSlots, selectedTime, onSelectTime }: TimeSlotPickerProps) => {
+  const hasPeakSlots = timeSlots.some(s => s.isPeak && s.available);
+
   return (
     <div className="bg-card rounded-2xl p-6 shadow-card">
       <h3 className="font-display text-xl font-semibold mb-4 flex items-center gap-2">
@@ -39,7 +41,7 @@ const TimeSlotPicker = ({ timeSlots, selectedTime, onSelectTime }: TimeSlotPicke
             )}>
               {slot.time}
             </span>
-            
+
             {slot.isPeak && slot.available && selectedTime !== slot.time && (
               <div className="absolute -top-2 -right-2">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-warning text-warning-foreground">
@@ -47,22 +49,31 @@ const TimeSlotPicker = ({ timeSlots, selectedTime, onSelectTime }: TimeSlotPicke
                 </span>
               </div>
             )}
+
+            {/* Show deposit amount beneath the time for peak slots */}
+            {slot.isPeak && slot.available && selectedTime !== slot.time && (
+              <p className="text-[10px] text-warning mt-1 font-medium">
+                Anticipo ${slot.depositAmount}
+              </p>
+            )}
           </motion.button>
         ))}
       </div>
 
-      {/* Peak Hour Notice */}
-      <div className="mt-4 p-4 bg-warning/10 rounded-xl border border-warning/20">
-        <div className="flex items-start gap-3">
-          <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium text-foreground">Horarios pico</p>
-            <p className="text-sm text-muted-foreground">
-              Los horarios marcados con ⚠️ requieren un anticipo para confirmar la reserva.
-            </p>
+      {/* Peak Hour Notice — only show when there are actual deposit hours */}
+      {hasPeakSlots && (
+        <div className="mt-4 p-4 bg-warning/10 rounded-xl border border-warning/20">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium text-foreground">Horarios con anticipo</p>
+              <p className="text-sm text-muted-foreground">
+                Los horarios marcados con ⚠️ requieren un anticipo para confirmar la reserva.
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Selected Time Info */}
       {selectedTime && (

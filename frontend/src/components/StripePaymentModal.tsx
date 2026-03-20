@@ -173,14 +173,13 @@ export const StripePaymentModal = ({
         setError(null);
         try {
             // Try user token first, then restaurant token
-            let token = null;
-            const userSession = localStorage.getItem('mesafeliz_session');
-            const restaurantSession = localStorage.getItem('mesafeliz_restaurant_session');
+            let token: string | null = localStorage.getItem('mesafeliz_token');
 
-            if (userSession) {
-                token = JSON.parse(userSession).token;
-            } else if (restaurantSession) {
-                token = JSON.parse(restaurantSession).token;
+            if (!token) {
+                const restaurantSession = localStorage.getItem('mesafeliz_restaurant_session');
+                if (restaurantSession) {
+                    try { token = JSON.parse(restaurantSession).token; } catch { }
+                }
             }
 
             const response = await fetch(`${API_BASE_URL}/payments/create-intent`, {

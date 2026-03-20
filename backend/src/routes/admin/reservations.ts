@@ -106,6 +106,23 @@ router.patch('/:id/aceptar', async (req: Request, res: Response) => {
             }
         }
 
+        // Send in-app notification to user
+        if (data?.user_id) {
+            try {
+                const { NotificationService } = await import('../../services/notifications.js');
+                const { data: restaurantData } = await supabaseAdmin.from('restaurants').select('name').eq('id', restaurantId).single();
+                await NotificationService.createNotification({
+                    userId: data.user_id,
+                    type: 'reservation_confirmed',
+                    title: '¡Reserva Confirmada!',
+                    message: `Tu reserva en ${restaurantData?.name || 'el restaurante'} para el ${data.date} a las ${data.time} ha sido aceptada. ¡Te esperamos!`,
+                    data: { reservationId: data.id }
+                });
+            } catch (notifError) {
+                console.error('[NotificationService] Error on aceptar notif:', notifError);
+            }
+        }
+
         res.json({ success: true, data, message: 'Reserva confirmada exitosamente' });
     } catch (error) {
         console.error('Accept reservation error:', error);
@@ -146,6 +163,23 @@ router.patch('/:id/cancelar', async (req: Request, res: Response) => {
         }
 
         res.json({ success: true, data, message: 'Reserva cancelada exitosamente' });
+
+        // Send in-app notification to user about cancellation (after response)
+        if (data?.user_id) {
+            try {
+                const { NotificationService } = await import('../../services/notifications.js');
+                const { data: restaurantData } = await supabaseAdmin.from('restaurants').select('name').eq('id', restaurantId).single();
+                await NotificationService.createNotification({
+                    userId: data.user_id,
+                    type: 'reservation_cancelled',
+                    title: 'Reserva Cancelada',
+                    message: `Tu reserva en ${restaurantData?.name || 'el restaurante'} para el ${data.date} a las ${data.time} ha sido cancelada. ${reason ? 'Motivo: ' + reason : ''}`,
+                    data: { reservationId: data.id }
+                });
+            } catch (notifError) {
+                console.error('[NotificationService] Error on cancelar notif:', notifError);
+            }
+        }
     } catch (error) {
         console.error('Cancel reservation error:', error);
         res.status(500).json({ success: false, error: 'Error al cancelar la reserva' });
